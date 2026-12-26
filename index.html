@@ -1,141 +1,783 @@
+
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08111f">
-<meta name="description" content="Asistente gratuito de análisis técnico Forex para práctica en demo.">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="description" content="IQ AI Trader - Asistente de análisis Forex">
 <title>IQ AI Trader</title>
 <style>
-:root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--panel2:#14243a;--line:#263a55;--muted:#8da3bd;--text:#eef5ff;--green:#28d7a0;--red:#ff647c;--yellow:#ffd166;--blue:#63a8ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#132b48 0,#08111f 52%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-header{padding:22px 18px 14px;max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#1b8c82,#2265b8);display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 8px 25px #0005}
-h1{font-size:19px;margin:0;letter-spacing:.2px}.sub{color:var(--muted);font-size:12px;margin-top:2px}
-button,input,select{font:inherit}button{border:1px solid var(--line);background:#1b304b;color:var(--text);padding:10px 13px;border-radius:11px;font-weight:650;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#1b6eae;border-color:#2e8fd3}.quiet{background:transparent}
-main{max-width:980px;margin:auto;padding:0 14px 40px}.notice{border:1px solid #6b5627;background:#302714;color:#ffe4a3;border-radius:12px;padding:11px 13px;font-size:12px;line-height:1.45;margin:0 0 13px}
-.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:13px}.panel{background:linear-gradient(160deg,#13243a,#0e1a2b);border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:0 12px 35px #0002}
-.topline{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted)}.tiny{font-size:11px;color:var(--muted)}.price{font-size:30px;font-weight:800;letter-spacing:-1px;margin:12px 0 2px}.status{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--yellow);display:inline-block}.dot.live{background:var(--green);box-shadow:0 0 10px #28d7a088}
-.signal{min-height:212px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.signalWord{font-size:36px;font-weight:900;letter-spacing:1px;margin:9px 0}.call{color:var(--green)}.put{color:var(--red)}.wait{color:var(--yellow)}.signalDesc{color:var(--muted);font-size:12px;max-width:290px;line-height:1.5}
-.pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.pill{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:5px 9px;color:#c2d1e3;background:#0c1929}
-canvas{width:100%;height:210px;display:block;margin-top:9px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.stat{background:#0b1727;border:1px solid #20334b;border-radius:11px;padding:10px}.stat b{display:block;font-size:17px;margin-top:4px}.stat span{font-size:10px;color:var(--muted)}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.field label{display:block;font-size:11px;color:var(--muted);margin:0 0 5px}.field input,.field select{width:100%;background:#0a1727;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text);outline:none}.field input:focus,.field select:focus{border-color:var(--blue)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.wide{width:100%}.sectionTitle{font-size:14px;font-weight:750;margin:0 0 12px}.indicators{display:grid;grid-template-columns:1fr 1fr;gap:8px}.indicator{background:#0b1727;border:1px solid #20334b;border-radius:11px;padding:10px}.indicator span{display:block;color:var(--muted);font-size:10px}.indicator b{display:block;font-size:14px;margin-top:4px}
-.log{width:100%;border-collapse:collapse;font-size:12px}.log th,.log td{text-align:left;padding:9px 6px;border-bottom:1px solid #20334b}.log th{color:var(--muted);font-weight:600}.empty{text-align:center;color:var(--muted);padding:17px}
-footer{max-width:980px;margin:auto;padding:0 18px 30px;color:var(--muted);font-size:11px;line-height:1.6}
-#message{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}.good{color:var(--green)!important}.bad{color:var(--red)!important}
-@media(max-width:720px){header{padding:17px 14px 12px}.grid{grid-template-columns:1fr}.signal{min-height:175px}.price{font-size:27px}.stats{grid-template-columns:repeat(2,1fr)}main{padding:0 11px 30px}.panel{padding:14px}}
+:root {
+  color-scheme: dark;
+  --bg:#08111f;
+  --panel:#12243a;
+  --line:#29415e;
+  --text:#eef5ff;
+  --muted:#91a6bf;
+  --green:#28d7a0;
+  --red:#ff647c;
+  --yellow:#ffd166;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:radial-gradient(ellipse at top,#183454,#08111f 65%);
+  color:var(--text);
+  font-family:Arial, sans-serif;
+  min-height:100vh;
+}
+header {
+  max-width:1000px;
+  margin:auto;
+  padding:22px 16px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.brand {display:flex;align-items:center;gap:12px}
+.logo {
+  width:45px;height:45px;border-radius:13px;
+  display:grid;place-items:center;
+  background:linear-gradient(135deg,#168b80,#2265b8);
+  font-size:21px;font-weight:bold;
+}
+h1 {font-size:20px;margin:0}
+.sub {font-size:11px;color:var(--muted);margin-top:4px}
+main {max-width:1000px;margin:auto;padding:0 14px 35px}
+.panel {
+  background:linear-gradient(145deg,#142941,#0d1a2b);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:13px;
+}
+.notice {
+  background:#302714;color:#ffe4a3;
+  border:1px solid #715c2c;
+  border-radius:11px;padding:12px;
+  font-size:12px;line-height:1.5;margin-bottom:13px;
+}
+.grid {
+  display:grid;
+  grid-template-columns:1.2fr .8fr;
+  gap:13px;
+}
+.topline {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:10px;
+}
+.tiny {font-size:11px;color:var(--muted)}
+.price {font-size:32px;font-weight:bold;margin:12px 0 4px}
+.status {font-size:12px;color:var(--muted)}
+.dot {
+  display:inline-block;width:8px;height:8px;
+  border-radius:50%;background:var(--yellow);
+  margin-right:5px;
+}
+.dot.live {background:var(--green)}
+canvas {width:100%;height:210px;display:block;margin-top:12px}
+.stats {
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:8px;margin-top:12px;
+}
+.stat,.indicator {
+  background:#0a192a;border:1px solid #263d57;
+  border-radius:10px;padding:10px;
+}
+.stat span,.indicator span {
+  display:block;font-size:10px;color:var(--muted);
+}
+.stat b,.indicator b {
+  display:block;font-size:15px;margin-top:5px;
+  overflow-wrap:anywhere;
+}
+.signal {
+  min-height:230px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+}
+.signalWord {font-size:38px;font-weight:900;margin:12px 0}
+.call {color:var(--green)}
+.put {color:var(--red)}
+.wait {color:var(--yellow)}
+.signalDesc {
+  color:var(--muted);font-size:12px;
+  line-height:1.5;max-width:300px;
+}
+.pills {display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+.pill {
+  border:1px solid var(--line);border-radius:30px;
+  padding:6px 10px;font-size:11px;
+}
+.indicators {
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;margin-top:12px;
+}
+.controls {
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:10px;margin-top:13px;
+}
+.field label {
+  display:block;font-size:11px;
+  color:var(--muted);margin-bottom:6px;
+}
+input,select,button {font:inherit}
+.field input,.field select {
+  width:100%;padding:12px;
+  background:#091727;color:white;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.actions {
+  display:flex;gap:8px;flex-wrap:wrap;margin-top:13px;
+}
+button {
+  padding:11px 14px;border-radius:10px;
+  border:1px solid var(--line);
+  background:#1b304b;color:white;
+  cursor:pointer;font-weight:bold;
+}
+button.primary {background:#176eae;border-color:#328fd3}
+button:disabled {opacity:.5;cursor:wait}
+#message {font-size:12px;margin-top:12px;color:var(--muted);line-height:1.5}
+.good {color:var(--green)!important}
+.bad {color:var(--red)!important}
+.log {
+  width:100%;border-collapse:collapse;font-size:12px;
+}
+.log th,.log td {
+  text-align:left;padding:10px 6px;
+  border-bottom:1px solid #263d57;
+}
+.log th {color:var(--muted)}
+.empty {text-align:center;color:var(--muted);padding:18px}
+footer {
+  max-width:1000px;margin:auto;padding:0 16px 30px;
+  font-size:11px;color:var(--muted);line-height:1.6;
+}
+@media(max-width:700px) {
+  .grid {grid-template-columns:1fr}
+  .stats {grid-template-columns:repeat(2,1fr)}
+  .signal {min-height:190px}
+  .controls {grid-template-columns:1fr}
+  .price {font-size:28px}
+}
 </style>
 </head>
+
 <body>
+
 <header>
- <div class="brand"><div class="logo">IQ</div><div><h1>IQ AI Trader</h1><div class="sub">FOREX · ASISTENTE DE ANÁLISIS DEMO</div></div></div>
- <button id="installBtn" class="quiet" hidden>＋ Instalar</button>
-</header>
-<main>
- <div class="notice"><b>Modo práctica:</b> esta app solo analiza precios y muestra señales. No se conecta a IQ Option ni ejecuta órdenes. Usa Forex normal; las cotizaciones pueden diferir de las de IQ Option.</div>
- <div class="grid">
-  <section class="panel">
-   <div class="topline"><div><div class="tiny">PAR ANALIZADO · VELA DE 1 MIN</div><div class="price" id="price">—</div><div class="status"><i class="dot" id="dot"></i><span id="connection">Sin conectar</span></div></div><div style="text-align:right"><div class="tiny">CAMBIO ÚLTIMA VELA</div><div id="change" style="font-size:15px;font-weight:750;margin-top:7px">—</div><div class="tiny" id="updated">Esperando datos</div></div></div>
-   <canvas id="chart" width="900" height="300" aria-label="Gráfico de velas"></canvas>
-   <div class="stats">
-    <div class="stat"><span>EMA 9</span><b id="ema9">—</b></div><div class="stat"><span>EMA 21</span><b id="ema21">—</b></div><div class="stat"><span>RSI 14</span><b id="rsi">—</b></div><div class="stat"><span>MACD</span><b id="macd">—</b></div>
-   </div>
-  </section>
-  <section class="panel signal">
-   <div class="tiny">SEÑAL DEL SISTEMA</div><div class="signalWord wait" id="signal">ESPERAR</div>
-   <div class="signalDesc" id="signalDesc">Conecta tu fuente de datos para comenzar el análisis automático.</div>
-   <div class="pills"><span class="pill" id="trend">Tendencia: —</span><span class="pill" id="score">Coincidencias: —</span></div>
-   <div style="width:100%;margin-top:18px;text-align:left"><div class="sectionTitle">Lectura técnica</div><div class="indicators">
-    <div class="indicator"><span>Momentum</span><b id="momentum">—</b></div><div class="indicator"><span>MACD</span><b id="macdState">—</b></div><div class="indicator"><span>Soporte aprox.</span><b id="support">—</b></div><div class="indicator"><span>Resistencia aprox.</span><b id="resistance">—</b></div>
-   </div></div>
-  </section>
- </div>
- <section class="panel" style="margin-top:13px">
-  <div class="topline"><div><div class="sectionTitle" style="margin:0">Configuración de datos</div><div class="tiny">Proveedor externo · clave guardada solo en este navegador</div></div><span class="pill">GRATUITO</span></div>
-  <div class="controls">
-   <div class="field"><label for="symbol">Par Forex</label><select id="symbol"><option value="AUD/USD">AUD/USD</option><option value="EUR/USD">EUR/USD</option><option value="GBP/USD">GBP/USD</option><option value="USD/JPY">USD/JPY</option><option value="USD/CAD">USD/CAD</option><option value="NZD/USD">NZD/USD</option><option value="USD/CHF">USD/CHF</option></select></div>
-   <div class="field"><label for="apikey">Twelve Data API Key</label><input id="apikey" type="password" placeholder="Pega aquí tu API key" autocomplete="off"></div>
+  <div class="brand">
+    <div class="logo">IQ</div>
+    <div>
+      <h1>IQ AI Trader</h1>
+      <div class="sub">ASISTENTE DE ANÁLISIS FOREX · DEMO</div>
+    </div>
   </div>
-  <div class="actions"><button id="saveBtn" class="primary">Guardar y conectar</button><button id="refreshBtn">Actualizar ahora</button><button id="soundBtn" class="quiet">🔔 Activar alertas</button></div>
-  <div id="message">Necesitas una clave gratuita de Twelve Data para recibir cotizaciones reales.</div>
-  <div class="tiny" style="margin-top:8px">Plan gratuito: 800 créditos API al día. Esta versión consulta cada 2 minutos para mantenerse dentro del límite aproximado (720 consultas/día si funciona 24 h). No ofrece streaming tick-a-tick gratuito para pares reales.</div>
- </section>
- <section class="panel" style="margin-top:13px">
-  <div class="topline"><div><div class="sectionTitle" style="margin:0">Registro de señales</div><div class="tiny">Se guardan localmente en este dispositivo</div></div><button id="clearLog" class="quiet">Limpiar</button></div>
-  <div style="overflow-x:auto;margin-top:8px"><table class="log"><thead><tr><th>Hora</th><th>Par</th><th>Señal</th><th>Precio</th><th>Coincidencias</th></tr></thead><tbody id="log"><tr><td colspan="5" class="empty">Todavía no hay señales.</td></tr></tbody></table></div>
- </section>
+</header>
+
+<main>
+
+<div class="notice">
+  <b>Modo de práctica:</b> esta aplicación analiza el mercado
+  y entrega señales CALL, PUT o ESPERAR. No se conecta a
+  tu cuenta IQ Option y nunca ejecuta operaciones.
+  Los precios externos pueden diferir de los del broker.
+</div>
+
+<div class="grid">
+
+<section class="panel">
+  <div class="topline">
+    <div>
+      <div class="tiny">PAR ANALIZADO · VELAS DE 1 MINUTO</div>
+      <div class="price" id="price">—</div>
+      <div class="status">
+        <span class="dot" id="dot"></span>
+        <span id="connection">Esperando conexión</span>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div class="tiny">CAMBIO ÚLTIMA VELA</div>
+      <b id="change">—</b>
+      <div class="tiny" id="updated">Sin datos</div>
+    </div>
+  </div>
+
+  <canvas id="chart" width="900" height="300"></canvas>
+
+  <div class="stats">
+    <div class="stat"><span>EMA 9</span><b id="ema9">—</b></div>
+    <div class="stat"><span>EMA 21</span><b id="ema21">—</b></div>
+    <div class="stat"><span>RSI 14</span><b id="rsi">—</b></div>
+    <div class="stat"><span>MACD</span><b id="macd">—</b></div>
+  </div>
+</section>
+
+<section class="panel signal">
+  <div class="tiny">SEÑAL DEL SISTEMA</div>
+  <div class="signalWord wait" id="signal">ESPERAR</div>
+  <div class="signalDesc" id="signalDesc">
+    Introduce tu API Key y consulta el mercado.
+  </div>
+
+  <div class="pills">
+    <span class="pill" id="trend">Tendencia: —</span>
+    <span class="pill" id="score">Coincidencias: —</span>
+  </div>
+
+  <div style="width:100%;margin-top:18px;text-align:left">
+    <b style="font-size:13px">Lectura técnica</b>
+    <div class="indicators">
+      <div class="indicator"><span>Momentum</span><b id="momentum">—</b></div>
+      <div class="indicator"><span>MACD</span><b id="macdState">—</b></div>
+      <div class="indicator"><span>Soporte aprox.</span><b id="support">—</b></div>
+      <div class="indicator"><span>Resistencia aprox.</span><b id="resistance">—</b></div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<section class="panel">
+  <div class="topline">
+    <div>
+      <b>Configuración de datos</b>
+      <div class="tiny">Proveedor externo Twelve Data</div>
+    </div>
+    <span class="pill">GRATUITO</span>
+  </div>
+
+  <div class="controls">
+    <div class="field">
+      <label for="symbol">Par Forex</label>
+      <select id="symbol">
+        <option value="AUD/USD">AUD/USD</option>
+        <option value="EUR/USD">EUR/USD</option>
+        <option value="GBP/USD">GBP/USD</option>
+        <option value="USD/JPY">USD/JPY</option>
+        <option value="USD/CAD">USD/CAD</option>
+        <option value="NZD/USD">NZD/USD</option>
+        <option value="USD/CHF">USD/CHF</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="apikey">Twelve Data API Key</label>
+      <input id="apikey" type="password"
+        placeholder="Introduce tu API Key"
+        autocomplete="off">
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="saveBtn">Guardar configuración</button>
+    <button id="refreshBtn">Actualizar ahora</button>
+    <button id="soundBtn">Activar alertas</button>
+  </div>
+
+  <div id="message">
+    Introduce tu API Key para comenzar.
+  </div>
+
+  <div class="tiny" style="margin-top:9px">
+    Las consultas son manuales. No existe actualización automática.
+    El límite de consultas depende del plan de Twelve Data.
+  </div>
+</section>
+
+<section class="panel">
+  <div class="topline">
+    <div>
+      <b>Registro de señales</b>
+      <div class="tiny">Historial guardado en este navegador</div>
+    </div>
+    <button id="clearLog">Limpiar</button>
+  </div>
+
+  <div style="overflow-x:auto;margin-top:10px">
+    <table class="log">
+      <thead>
+        <tr>
+          <th>Hora</th>
+          <th>Par</th>
+          <th>Señal</th>
+          <th>Precio</th>
+          <th>Puntos</th>
+        </tr>
+      </thead>
+      <tbody id="log">
+        <tr><td colspan="5" class="empty">Sin señales todavía.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 </main>
+
 <footer>
- <b>Importante:</b> las señales son reglas técnicas educativas, no predicciones ni garantías. CALL/PUT significa sesgo alcista/bajista según indicadores; no indica una entrada segura. Comprueba el precio y la vela en IQ Option antes de cualquier operación demo. El feed externo AUD/USD no replica el precio OTC ni necesariamente el precio exacto del broker.
+  <b>Advertencia:</b> las señales son indicadores técnicos educativos,
+  no predicciones ni garantías. CALL indica sesgo alcista y PUT
+  sesgo bajista. Comprueba siempre el precio y la vela en IQ Option.
+  Este sistema no reproduce cotizaciones OTC ni garantiza el precio
+  exacto del broker.
 </footer>
+
 <script>
-const state={bars:[],timer:null,sound:false,lastSignal:""};
-const state.bars=j.values.slice().reverse();render();msg("Análisis actualizado correctamente. Esperando tu próxima consulta manual.","good");
-const fmt=(n)=>Number.isFinite(n)?n.toFixed(5):"—";
-function msg(t,cls=""){ $("message").textContent=t;$("message").className=cls; }
-function key(){return $("apikey").value.trim()||localStorage.getItem("iqat_key")||""}
-function symbol(){return $("symbol").value}
-function ema(values,period){let k=2/(period+1),out=[];let v=values[0];out.push(v);for(let i=1;i<values.length;i++){v=values[i]*k+v*(1-k);out.push(v)}return out}
-function rsi(values,p=14){if(values.length<=p)return 50;let g=0,l=0;for(let i=values.length-p;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)g+=d;else l-=d}if(l===0)return 100;return 100-100/(1+(g/p)/(l/p))}
-function calc(bars){
- const c=bars.map(x=>+x.close),e9=ema(c,9),e21=ema(c,21),fast=ema(c,12),slow=ema(c,26),m=fast.map((v,i)=>v-slow[i]),sig=ema(m,9),hist=m.map((v,i)=>v-sig[i]),rv=rsi(c,14);
- const last=bars[bars.length-1],prev=bars[bars.length-2],bull=e9.at(-1)>e21.at(-1),macdUp=hist.at(-1)>0,rsiUp=rv>=52&&rv<=68,rsiDown=rv<=48&&rv>=32,candleUp=+last.close>+last.open,candleDown=+last.close<+last.open;
- const call=[bull,macdUp,rsiUp,candleUp].filter(Boolean).length,put=[!bull,!macdUp,rsiDown,candleDown].filter(Boolean).length;
- let signal="ESPERAR",score=Math.max(call,put),desc="Indicadores mixtos: esperar una configuración más clara.";
- if(call>=3&&call>put){signal="CALL";desc="Sesgo alcista: EMA, MACD, RSI y vela muestran coincidencia suficiente."}
- if(put>=3&&put>call){signal="PUT";desc="Sesgo bajista: EMA, MACD, RSI y vela muestran coincidencia suficiente."}
- const recent=bars.slice(-30),support=Math.min(...recent.map(x=>+x.low)),resistance=Math.max(...recent.map(x=>+x.high));
- return {signal,score,call,put,desc,e9:e9.at(-1),e21:e21.at(-1),rsi:rv,macd:hist.at(-1),bull,support,resistance,momentum:c.at(-1)-c.at(-4)};
+"use strict";
+
+/* ESTADO GENERAL */
+const $ = id => document.getElementById(id);
+
+const state = {
+  bars: [],
+  sound: false,
+  lastSignal: ""
+};
+
+const fmt = n =>
+  Number.isFinite(Number(n)) ? Number(n).toFixed(5) : "—";
+
+function msg(text, type = "") {
+  $("message").textContent = text;
+  $("message").className = type;
 }
-function draw(bars){
- const cv=$("chart"),ctx=cv.getContext("2d"),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
- if(!bars.length){ctx.fillStyle="#8da3bd";ctx.font="18px sans-serif";ctx.fillText("El gráfico aparecerá al conectar los datos",25,140);return}
- const data=bars.slice(-55),lo=Math.min(...data.map(x=>+x.low)),hi=Math.max(...data.map(x=>+x.high)),pad=(hi-lo)*.12||.0001,min=lo-pad,max=hi+pad;
- const y=v=>h-22-(v-min)/(max-min)*(h-45),step=w/data.length;
- ctx.strokeStyle="#233750";ctx.lineWidth=1;for(let i=0;i<5;i++){let yy=20+i*(h-45)/4;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke()}
- data.forEach((b,i)=>{let x=i*step+step/2,up=+b.close>=+b.open;ctx.strokeStyle=up?"#28d7a0":"#ff647c";ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y(+b.high));ctx.lineTo(x,y(+b.low));ctx.stroke();let top=y(Math.max(+b.open,+b.close)),bottom=y(Math.min(+b.open,+b.close));ctx.fillRect(x-step*.27,top,step*.54,Math.max(2,bottom-top))});
+
+function getKey() {
+  return $("apikey").value.trim() ||
+    localStorage.getItem("iqat_key") || "";
 }
-function render(){
- const b=state.bars;if(!b.length)return;const a=calc(b),last=b.at(-1),prev=b.at(-2),p=+last.close,delta=p-(+prev.close);
- $("price").textContent=fmt(p);$("change").textContent=(delta>=0?"+":"")+delta.toFixed(5);$("change").style.color=delta>=0?"var(--green)":"var(--red)";
- $("updated").textContent="Último dato: "+new Date(last.datetime.replace(" ","T")+"Z").toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
- $("ema9").textContent=fmt(a.e9);$("ema21").textContent=fmt(a.e21);$("rsi").textContent=a.rsi.toFixed(1);$("macd").textContent=a.macd.toFixed(6);
- $("signal").textContent=a.signal;$("signal").className="signalWord "+(a.signal==="CALL"?"call":a.signal==="PUT"?"put":"wait");$("signalDesc").textContent=a.desc;
- $("trend").textContent="Tendencia: "+(a.bull?"ALCISTA":"BAJISTA");$("score").textContent="Coincidencias: "+a.score+"/4";
- $("momentum").textContent=a.momentum>=0?"Positivo":"Negativo";$("macdState").textContent=a.macd>=0?"Sobre cero":"Bajo cero";$("support").textContent=fmt(a.support);$("resistance").textContent=fmt(a.resistance);
- $("dot").className="dot live";$("connection").textContent="Datos recibidos · Forex normal";draw(b);
- if(a.signal!=="ESPERAR"&&a.signal!==state.lastSignal){addLog(a.signal,p,a.score);if(state.sound)beep()}
- state.lastSignal=a.signal;
+
+function getSymbol() {
+  return $("symbol").value;
 }
-function addLog(sig,p,score){
- let logs=JSON.parse(localStorage.getItem("iqat_log")||"[]");logs.unshift({time:new Date().toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit"}),pair:symbol(),sig,price:fmt(p),score});logs=logs.slice(0,25);localStorage.setItem("iqat_log",JSON.stringify(logs));showLog();
+
+/* MEDIA EXPONENCIAL */
+function ema(values, period) {
+  const k = 2 / (period + 1);
+  const result = [];
+  let previous = values[0];
+
+  result.push(previous);
+
+  for (let i = 1; i < values.length; i++) {
+    previous = values[i] * k + previous * (1 - k);
+    result.push(previous);
+  }
+
+  return result;
 }
-function showLog(){let logs=JSON.parse(localStorage.getItem("iqat_log")||"[]");$("log").innerHTML=logs.length?logs.map(x=>`<tr><td>${x.time}</td><td>${x.pair}</td><td style="color:${x.sig==="CALL"?"var(--green)":"var(--red)"};font-weight:800">${x.sig}</td><td>${x.price}</td><td>${x.score}/4</td></tr>`).join(""):'<tr><td colspan="5" class="empty">Todavía no hay señales.</td></tr>'}
-async function fetchData(){
- const k=key();if(!k){msg("Introduce tu API key gratuita de Twelve Data para conectar.","bad");return}
- $("refreshBtn").disabled=true;$("connection").textContent="Consultando mercado…";
- try{
-  const url=`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol())}&interval=1min&outputsize=120&timezone=UTC&apikey=${encodeURIComponent(k)}`;
-  const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();
-  if(j.status==="error"||j.code||!j.values)throw new Error(j.message||"No se recibieron velas. Revisa la clave, el par o el límite del plan.");
-  state.bars=j.values.slice().reverse();render();msg("Conectado correctamente. Próxima actualización automática en 2 minutos.","good");
-  localStorage.setItem("iqat_key",k);localStorage.setItem("iqat_symbol",symbol());
- }catch(e){$("dot").className="dot";$("connection").textContent="Sin conexión";msg("Error: "+e.message,"bad")}
- finally{$("refreshBtn").disabled=false}
+
+/* RSI */
+function calculateRSI(values, period = 14) {
+  if (values.length <= period) return 50;
+
+  let gains = 0;
+  let losses = 0;
+
+  for (let i = values.length - period; i < values.length; i++) {
+    const difference = values[i] - values[i - 1];
+
+    if (difference > 0) gains += difference;
+    else losses -= difference;
+  }
+
+  if (losses === 0) return 100;
+
+  const averageGain = gains / period;
+  const averageLoss = losses / period;
+
+  return 100 - (100 / (1 + averageGain / averageLoss));
 }
-function start(){msg("Listo. Pulsa Actualizar ahora para consultar el mercado.","good")}
-function beep(){try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.18)}catch(e){}}
-$("saveBtn").onclick=()=>{const k=$("apikey").value.trim();if(!k){msg("Introduce tu API Key.","bad");return}localStorage.setItem("iqat_key",k);localStorage.setItem("iqat_symbol",symbol());msg("API Key guardada. Pulsa Actualizar ahora para analizar.","good")};
-$("refreshBtn").onclick=fetchData;$("symbol").onchange=()=>{state.lastSignal="";msg("Par cambiado. Pulsa Actualizar ahora.","good")};
-$("soundBtn").onclick=()=>{state.sound=!state.sound;$("soundBtn").textContent=state.sound?"🔔 Alertas activadas":"🔔 Activar alertas";if(state.sound)beep()};
-$("clearLog").onclick=()=>{localStorage.removeItem("iqat_log");showLog()};
-$("symbol").value=localStorage.getItem("iqat_symbol")||"AUD/USD";$("apikey").value=localStorage.getItem("iqat_key")||"";showLog();draw([]);
-if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
-let promptEvent;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();promptEvent=e;$("installBtn").hidden=false});
-$("installBtn").onclick=async()=>{if(promptEvent){promptEvent.prompt();await promptEvent.userChoice;promptEvent=null;$("installBtn").hidden=true}else msg("En Chrome Android: menú ⋮ → Instalar aplicación o Añadir a pantalla de inicio.")};
-if(key())msg("API Key disponible. Pulsa Actualizar ahora para analizar.","good");
+
+/* ANÁLISIS TÉCNICO */
+function calculateAnalysis(bars) {
+  const closes = bars.map(b => Number(b.close));
+
+  const ema9 = ema(closes, 9);
+  const ema21 = ema(closes, 21);
+  const fast = ema(closes, 12);
+  const slow = ema(closes, 26);
+
+  const macdLine = fast.map((v, i) => v - slow[i]);
+  const signalLine = ema(macdLine, 9);
+  const histogram = macdLine.map((v, i) => v - signalLine[i]);
+
+  const rsi = calculateRSI(closes);
+
+  const last = bars[bars.length - 1];
+  const previous = bars[bars.length - 2];
+
+  const bullish = ema9.at(-1) > ema21.at(-1);
+  const macdUp = histogram.at(-1) > 0;
+  const rsiUp = rsi >= 52 && rsi <= 68;
+  const rsiDown = rsi <= 48 && rsi >= 32;
+
+  const candleUp = Number(last.close) > Number(last.open);
+  const candleDown = Number(last.close) < Number(last.open);
+
+  const callPoints = [
+    bullish, macdUp, rsiUp, candleUp
+  ].filter(Boolean).length;
+
+  const putPoints = [
+    !bullish, !macdUp, rsiDown, candleDown
+  ].filter(Boolean).length;
+
+  let signal = "ESPERAR";
+  let score = Math.max(callPoints, putPoints);
+  let description = "Indicadores mixtos. Esperar una configuración más clara.";
+
+  if (callPoints >= 3 && callPoints > putPoints) {
+    signal = "CALL";
+    description = "Sesgo alcista: varios indicadores muestran coincidencia.";
+  }
+
+  if (putPoints >= 3 && putPoints > callPoints) {
+    signal = "PUT";
+    description = "Sesgo bajista: varios indicadores muestran coincidencia.";
+  }
+
+  const recent = bars.slice(-30);
+
+  const support = Math.min(
+    ...recent.map(b => Number(b.low))
+  );
+
+  const resistance = Math.max(
+    ...recent.map(b => Number(b.high))
+  );
+
+  const momentum = closes.at(-1) - closes[Math.max(0, closes.length - 4)];
+
+  return {
+    signal,
+    score,
+    description,
+    ema9: ema9.at(-1),
+    ema21: ema21.at(-1),
+    rsi,
+    macd: histogram.at(-1),
+    bullish,
+    support,
+    resistance,
+    momentum,
+    change: Number(last.close) - Number(previous.close)
+  };
+}
+
+/* GRÁFICO */
+function drawChart(bars) {
+  const canvas = $("chart");
+  const ctx = canvas.getContext("2d");
+
+  const width = canvas.width;
+  const height = canvas.height;
+
+  ctx.clearRect(0, 0, width, height);
+
+  if (!bars.length) {
+    ctx.fillStyle = "#91a6bf";
+    ctx.font = "18px Arial";
+    ctx.fillText("Esperando datos del mercado...", 25, 140);
+    return;
+  }
+
+  const data = bars.slice(-55);
+
+  const low = Math.min(...data.map(b => Number(b.low)));
+  const high = Math.max(...data.map(b => Number(b.high)));
+
+  const padding = (high - low) * 0.12 || 0.0001;
+  const min = low - padding;
+  const max = high + padding;
+
+  const y = value =>
+    height - 22 - ((value - min) / (max - min)) * (height - 45);
+
+  const step = width / data.length;
+
+  ctx.strokeStyle = "#263d57";
+  ctx.lineWidth = 1;
+
+  for (let i = 0; i < 5; i++) {
+    const yy = 20 + i * (height - 45) / 4;
+    ctx.beginPath();
+    ctx.moveTo(0, yy);
+    ctx.lineTo(width, yy);
+    ctx.stroke();
+  }
+
+  data.forEach((bar, i) => {
+    const x = i * step + step / 2;
+    const up = Number(bar.close) >= Number(bar.open);
+
+    ctx.strokeStyle = up ? "#28d7a0" : "#ff647c";
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y(Number(bar.high)));
+    ctx.lineTo(x, y(Number(bar.low)));
+    ctx.stroke();
+
+    const top = y(Math.max(Number(bar.open), Number(bar.close)));
+    const bottom = y(Math.min(Number(bar.open), Number(bar.close)));
+
+    ctx.fillRect(
+      x - step * 0.27,
+      top,
+      step * 0.54,
+      Math.max(2, bottom - top)
+    );
+  });
+}
+
+/* REGISTRO */
+function addLog(signal, price, score) {
+  let logs = JSON.parse(localStorage.getItem("iqat_log") || "[]");
+
+  logs.unshift({
+    time: new Date().toLocaleTimeString("es-CL", {
+      hour: "2-digit",
+      minute: "2-digit"
+    }),
+    pair: getSymbol(),
+    signal,
+    price: fmt(price),
+    score
+  });
+
+  logs = logs.slice(0, 30);
+
+  localStorage.setItem("iqat_log", JSON.stringify(logs));
+  showLog();
+}
+
+function showLog() {
+  const logs = JSON.parse(localStorage.getItem("iqat_log") || "[]");
+
+  $("log").innerHTML = logs.length
+    ? logs.map(item => `
+      <tr>
+        <td>${item.time}</td>
+        <td>${item.pair}</td>
+        <td style="font-weight:bold;color:${
+          item.signal === "CALL" ? "#28d7a0" : "#ff647c"
+        }">${item.signal}</td>
+        <td>${item.price}</td>
+        <td>${item.score}/4</td>
+      </tr>
+    `).join("")
+    : '<tr><td colspan="5" class="empty">Sin señales todavía.</td></tr>';
+}
+
+/* ALERTA SONORA */
+function beep() {
+  try {
+    const audio = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.08;
+
+    oscillator.start();
+    oscillator.stop(audio.currentTime + 0.18);
+  } catch (error) {
+    // El sonido puede no estar disponible en algunos navegadores.
+  }
+}
+
+/* MOSTRAR RESULTADOS */
+function render() {
+  const bars = state.bars;
+
+  if (bars.length < 30) {
+    msg("Se necesitan al menos 30 velas para el análisis.", "bad");
+    return;
+  }
+
+  const analysis = calculateAnalysis(bars);
+  const last = bars.at(-1);
+
+  $("price").textContent = fmt(last.close);
+
+  $("change").textContent =
+    (analysis.change >= 0 ? "+" : "") + fmt(analysis.change);
+
+  $("change").style.color =
+    analysis.change >= 0 ? "var(--green)" : "var(--red)";
+
+  $("updated").textContent =
+    "Última vela: " + last.datetime;
+
+  $("ema9").textContent = fmt(analysis.ema9);
+  $("ema21").textContent = fmt(analysis.ema21);
+  $("rsi").textContent = analysis.rsi.toFixed(1);
+  $("macd").textContent = analysis.macd.toFixed(6);
+
+  $("signal").textContent = analysis.signal;
+
+  $("signal").className =
+    "signalWord " +
+    (analysis.signal === "CALL" ? "call" :
+     analysis.signal === "PUT" ? "put" : "wait");
+
+  $("signalDesc").textContent = analysis.description;
+
+  $("trend").textContent =
+    "Tendencia: " + (analysis.bullish ? "ALCISTA" : "BAJISTA");
+
+  $("score").textContent =
+    "Coincidencias: " + analysis.score + "/4";
+
+  $("momentum").textContent =
+    analysis.momentum >= 0 ? "Positivo" : "Negativo";
+
+  $("macdState").textContent =
+    analysis.macd >= 0 ? "Sobre cero" : "Bajo cero";
+
+  $("support").textContent = fmt(analysis.support);
+  $("resistance").textContent = fmt(analysis.resistance);
+
+  $("dot").className = "dot live";
+  $("connection").textContent = "Datos recibidos · Forex normal";
+
+  drawChart(bars);
+
+  if (
+    analysis.signal !== "ESPERAR" &&
+    analysis.signal !== state.lastSignal
+  ) {
+    addLog(analysis.signal, Number(last.close), analysis.score);
+
+    if (state.sound) beep();
+  }
+
+  state.lastSignal = analysis.signal;
+}
+
+/* CONSULTA MANUAL A TWELVE DATA */
+async function fetchData() {
+  const apiKey = getKey();
+
+  if (!apiKey) {
+    msg("Primero introduce tu API Key de Twelve Data.", "bad");
+    $("apikey").focus();
+    return;
+  }
+
+  $("refreshBtn").disabled = true;
+  $("connection").textContent = "Consultando mercado...";
+
+  try {
+    const url =
+      "https://api.twelvedata.com/time_series" +
+      "?symbol=" + encodeURIComponent(getSymbol()) +
+      "&interval=1min" +
+      "&outputsize=120" +
+      "&timezone=UTC" +
+      "&apikey=" + encodeURIComponent(apiKey);
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Error HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (data.status === "error" || data.code || !data.values) {
+      throw new Error(
+        data.message || "No se recibieron datos. Revisa tu API Key y el límite de consultas."
+      );
+    }
+
+    const bars = data.values.slice().reverse();
+
+    if (bars.length < 30) {
+      throw new Error("El proveedor devolvió menos de 30 velas.");
+    }
+
+    state.bars = bars;
+
+    localStorage.setItem("iqat_key", apiKey);
+    localStorage.setItem("iqat_symbol", getSymbol());
+
+    render();
+
+    msg("Análisis actualizado correctamente. Consulta cuando quieras.", "good");
+
+  } catch (error) {
+    $("dot").className = "dot";
+    $("connection").textContent = "Sin conexión";
+
+    msg("Error: " + error.message, "bad");
+
+  } finally {
+    $("refreshBtn").disabled = false;
+  }
+}
+
+/* BOTONES */
+$("saveBtn").addEventListener("click", () => {
+  const apiKey = $("apikey").value.trim();
+
+  if (!apiKey) {
+    msg("Introduce tu API Key antes de guardar.", "bad");
+    $("apikey").focus();
+    return;
+  }
+
+  localStorage.setItem("iqat_key", apiKey);
+  localStorage.setItem("iqat_symbol", getSymbol());
+
+  msg("Configuración guardada. Pulsa Actualizar ahora para analizar.", "good");
+});
+
+$("refreshBtn").addEventListener("click", fetchData);
+
+$("symbol").addEventListener("change", () => {
+  state.lastSignal = "";
+  localStorage.setItem("iqat_symbol", getSymbol());
+  msg("Par cambiado. Pulsa Actualizar ahora para consultar.", "good");
+});
+
+$("soundBtn").addEventListener("click", () => {
+  state.sound = !state.sound;
+
+  $("soundBtn").textContent =
+    state.sound ? "Alertas activadas" : "Activar alertas";
+
+  if (state.sound) beep();
+});
+
+$("clearLog").addEventListener("click", () => {
+  localStorage.removeItem("iqat_log");
+  showLog();
+});
+
+/* INICIO */
+$("symbol").value =
+  localStorage.getItem("iqat_symbol") || "AUD/USD";
+
+$("apikey").value =
+  localStorage.getItem("iqat_key") || "";
+
+showLog();
+drawChart([]);
+
+if (getKey()) {
+  msg("Clave guardada. Pulsa Actualizar ahora para consultar.", "good");
+}
 </script>
-</body></html>
+
+</body>
+</html>
