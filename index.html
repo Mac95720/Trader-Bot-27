@@ -72,7 +72,7 @@ footer{max-width:980px;margin:auto;padding:0 18px 30px;color:var(--muted);font-s
  <b>Importante:</b> las señales son reglas técnicas educativas, no predicciones ni garantías. CALL/PUT significa sesgo alcista/bajista según indicadores; no indica una entrada segura. Comprueba el precio y la vela en IQ Option antes de cualquier operación demo. El feed externo AUD/USD no replica el precio OTC ni necesariamente el precio exacto del broker.
 </footer>
 <script>
-const $=id=>document.getElementById(id);
+const state={bars:[],timer:null,sound:false,lastSignal:""};
 const state.bars=j.values.slice().reverse();render();msg("Análisis actualizado correctamente. Esperando tu próxima consulta manual.","good");
 const fmt=(n)=>Number.isFinite(n)?n.toFixed(5):"—";
 function msg(t,cls=""){ $("message").textContent=t;$("message").className=cls; }
