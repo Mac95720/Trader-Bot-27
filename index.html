@@ -73,7 +73,7 @@ footer{max-width:980px;margin:auto;padding:0 18px 30px;color:var(--muted);font-s
 </footer>
 <script>
 const $=id=>document.getElementById(id);
-const state={bars:[],timer:null,sound:false,lastSignal:"",deferred:null};
+const state.bars=j.values.slice().reverse();render();msg("Análisis actualizado correctamente. Esperando tu próxima consulta manual.","good");
 const fmt=(n)=>Number.isFinite(n)?n.toFixed(5):"—";
 function msg(t,cls=""){ $("message").textContent=t;$("message").className=cls; }
 function key(){return $("apikey").value.trim()||localStorage.getItem("iqat_key")||""}
@@ -126,7 +126,7 @@ async function fetchData(){
  }catch(e){$("dot").className="dot";$("connection").textContent="Sin conexión";msg("Error: "+e.message,"bad")}
  finally{$("refreshBtn").disabled=false}
 }
-function start(){if(state.timer)clearInterval(state.timer);fetchData();state.timer=setInterval(fetchData,120000)}
+function start(){msg("Configuración guardada. Pulsa ANALIZAR AHORA cuando quieras consultar el mercado.","good")}
 function beep(){try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.18)}catch(e){}}
 $("saveBtn").onclick=()=>{if($("apikey").value.trim())localStorage.setItem("iqat_key",$("apikey").value.trim());localStorage.setItem("iqat_symbol",symbol());start()};
 $("refreshBtn").onclick=fetchData;$("symbol").onchange=()=>{state.lastSignal="";start()};
