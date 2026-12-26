@@ -126,16 +126,16 @@ async function fetchData(){
  }catch(e){$("dot").className="dot";$("connection").textContent="Sin conexión";msg("Error: "+e.message,"bad")}
  finally{$("refreshBtn").disabled=false}
 }
-function start(){msg("Configuración guardada. Pulsa ANALIZAR AHORA cuando quieras consultar el mercado.","good")}
+function start(){msg("Listo. Pulsa Actualizar ahora para analizar el mercado.","good")}
 function beep(){try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.18)}catch(e){}}
 $("saveBtn").onclick=()=>{if($("apikey").value.trim())localStorage.setItem("iqat_key",$("apikey").value.trim());localStorage.setItem("iqat_symbol",symbol());start()};
-$("refreshBtn").onclick=fetchData;$("symbol").onchange=()=>{state.lastSignal="";start()};
+$("refreshBtn").onclick=fetchData;$("symbol").onchange=()=>{state.lastSignal="";msg("Par cambiado. Pulsa Actualizar ahora para analizar.","good")};
 $("soundBtn").onclick=()=>{state.sound=!state.sound;$("soundBtn").textContent=state.sound?"🔔 Alertas activadas":"🔔 Activar alertas";if(state.sound)beep()};
 $("clearLog").onclick=()=>{localStorage.removeItem("iqat_log");showLog()};
 $("symbol").value=localStorage.getItem("iqat_symbol")||"AUD/USD";$("apikey").value=localStorage.getItem("iqat_key")||"";showLog();draw([]);
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 let promptEvent;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();promptEvent=e;$("installBtn").hidden=false});
 $("installBtn").onclick=async()=>{if(promptEvent){promptEvent.prompt();await promptEvent.userChoice;promptEvent=null;$("installBtn").hidden=true}else msg("En Chrome Android: menú ⋮ → Instalar aplicación o Añadir a pantalla de inicio.")};
-if(key())start();
+if(key())msg("Clave guardada. Pulsa Actualizar ahora para consultar.","good");
 </script>
 </body></html>
