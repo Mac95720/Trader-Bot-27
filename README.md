@@ -1,39 +1,35 @@
-# IQ AI Trader — Android PWA
+# Trader Bot 27
 
-Aplicación instalable para análisis técnico educativo de Forex normal, con velas de 1 minuto y señales CALL / PUT / ESPERAR.
+Paquete web/PWA para análisis técnico y seguimiento de señales.
 
-## Qué incluye
-- Datos Forex de Twelve Data mediante endpoint `time_series`.
-- EMA 9/21, RSI 14, MACD, momentum y rango reciente de soporte/resistencia.
-- Motor de señales local basado en reglas técnicas (no es IA predictiva).
-- Actualización automática cada 2 minutos y botón de actualización manual.
-- Registro local de señales y alerta sonora opcional.
-- PWA instalable desde Chrome Android.
+## Archivos principales
+- `index.html`: interfaz.
+- `app.js`: descarga de datos, indicadores, señal indicativa y estadísticas.
+- `styles.css`: diseño adaptable a PC y Android.
+- `manifest.json`, `sw.js`, `icon.svg`: instalación PWA y caché.
 
-## Requisitos
-- Cuenta gratuita en https://twelvedata.com/pricing y una API key personal.
-- Publicar estos archivos en un sitio HTTPS (GitHub Pages, Netlify o servidor propio).
-- El plan Basic indica 800 créditos API diarios. La app consulta cada 2 minutos (aprox. 720 consultas/día si permanece abierta todo el día). El uso real y los límites pueden cambiar según proveedor/endpoint.
-- El streaming WebSocket completo para pares reales no está incluido en el plan Basic; por eso esta versión usa consultas REST periódicas. No es tick-a-tick.
+## Instalación en GitHub Pages
+1. Descarga y descomprime el ZIP.
+2. Sube el contenido de la carpeta `Trader-Bot-27` a la raíz del repositorio GitHub.
+3. Acepta reemplazar `index.html`, `app.js`, `styles.css`, `manifest.json`, `sw.js` e `icon.svg`.
+4. Espera la publicación de GitHub Pages.
+5. En el navegador, fuerza una recarga o borra los datos del sitio si aparece la versión antigua.
 
-## Instalar en Android
-1. Descomprime el ZIP.
-2. Publica el contenido completo de la carpeta en un hosting HTTPS. No basta con abrir `index.html` como archivo local para instalar la PWA.
-3. En Android abre la URL publicada con Chrome.
-4. Introduce tu API key y pulsa **Guardar y conectar**.
-5. Menú ⋮ de Chrome → **Instalar aplicación** o **Añadir a pantalla de inicio**.
+## Datos de mercado
+La versión incluye integración directa desde el navegador con Twelve Data. Se requiere una API key de Twelve Data y los límites dependen del plan del proveedor. La clave queda guardada en localStorage del navegador: no es un método seguro para una web pública. Para uso público debe implementarse un backend/proxy que proteja la clave.
 
-## Privacidad de la clave
-La API key se guarda en `localStorage` del navegador de ese dispositivo y se envía directamente a Twelve Data desde el navegador. No se envía a un servidor propio. No compartas el sitio publicado con la clave incluida; cada usuario debe introducir su propia clave. Si el dispositivo es compartido, borra la clave y los datos del navegador al terminar.
+## Estadísticas
+Las señales CALL/PUT pueden registrarse y luego marcarse manualmente como Acierto o Fallo tras comprobar el resultado en el broker. La efectividad se calcula como:
+`aciertos / (aciertos + fallos) * 100`
+Las señales pendientes no entran en el cálculo. Los datos quedan en el almacenamiento local del navegador y pueden exportarse a CSV. No se sincronizan entre PC y Android.
 
-## Limitaciones importantes
-- La aplicación no inicia sesión ni se conecta a IQ Option y no ejecuta operaciones.
-- Usa precios Forex normales; no replica instrumentos OTC ni garantiza igualdad exacta con la cotización de IQ Option.
-- CALL/PUT son sesgos de indicadores y no garantizan resultados. Comprueba siempre el precio y la vela en la plataforma demo.
-- No se ha probado con una API key real de tu cuenta; la primera conexión depende de tu clave y de los permisos/limites de Twelve Data.
+## Brokers
+- IQ Option: esta aplicación no integra una API oficial de ejecución ni envía órdenes. Se usa como analizador externo y registro manual.
+- MetaTrader 5: la integración de ejecución requiere un componente local para Windows, una cuenta demo de un broker compatible y pruebas adicionales. No está habilitada en esta versión.
 
-## Archivos
-- `index.html`: interfaz, cálculo técnico y conexión API.
-- `manifest.webmanifest`: metadatos PWA.
-- `sw.js`: caché básica para abrir la app.
-- `icon.svg`: icono.
+## Alcance y advertencias
+- No contiene OpenAI ni requiere una API de OpenAI.
+- Las señales son heurísticas basadas en indicadores, no un sistema de predicción garantizado ni asesoría financiera.
+- La latencia mostrada mide el tiempo de respuesta HTTP de Twelve Data, no la latencia de ejecución del broker.
+- La última vela puede estar en formación; comprueba el cierre y el horario del broker antes de evaluar el resultado.
+- Usar primero en demo.

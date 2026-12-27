@@ -1,141 +1,94 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08111f">
-<meta name="description" content="Asistente gratuito de análisis técnico Forex para práctica en demo.">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>IQ AI Trader</title>
-<style>
-:root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--panel2:#14243a;--line:#263a55;--muted:#8da3bd;--text:#eef5ff;--green:#28d7a0;--red:#ff647c;--yellow:#ffd166;--blue:#63a8ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#132b48 0,#08111f 52%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-header{padding:22px 18px 14px;max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#1b8c82,#2265b8);display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 8px 25px #0005}
-h1{font-size:19px;margin:0;letter-spacing:.2px}.sub{color:var(--muted);font-size:12px;margin-top:2px}
-button,input,select{font:inherit}button{border:1px solid var(--line);background:#1b304b;color:var(--text);padding:10px 13px;border-radius:11px;font-weight:650;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#1b6eae;border-color:#2e8fd3}.quiet{background:transparent}
-main{max-width:980px;margin:auto;padding:0 14px 40px}.notice{border:1px solid #6b5627;background:#302714;color:#ffe4a3;border-radius:12px;padding:11px 13px;font-size:12px;line-height:1.45;margin:0 0 13px}
-.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:13px}.panel{background:linear-gradient(160deg,#13243a,#0e1a2b);border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:0 12px 35px #0002}
-.topline{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted)}.tiny{font-size:11px;color:var(--muted)}.price{font-size:30px;font-weight:800;letter-spacing:-1px;margin:12px 0 2px}.status{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--yellow);display:inline-block}.dot.live{background:var(--green);box-shadow:0 0 10px #28d7a088}
-.signal{min-height:212px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.signalWord{font-size:36px;font-weight:900;letter-spacing:1px;margin:9px 0}.call{color:var(--green)}.put{color:var(--red)}.wait{color:var(--yellow)}.signalDesc{color:var(--muted);font-size:12px;max-width:290px;line-height:1.5}
-.pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.pill{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:5px 9px;color:#c2d1e3;background:#0c1929}
-canvas{width:100%;height:210px;display:block;margin-top:9px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.stat{background:#0b1727;border:1px solid #20334b;border-radius:11px;padding:10px}.stat b{display:block;font-size:17px;margin-top:4px}.stat span{font-size:10px;color:var(--muted)}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.field label{display:block;font-size:11px;color:var(--muted);margin:0 0 5px}.field input,.field select{width:100%;background:#0a1727;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text);outline:none}.field input:focus,.field select:focus{border-color:var(--blue)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.wide{width:100%}.sectionTitle{font-size:14px;font-weight:750;margin:0 0 12px}.indicators{display:grid;grid-template-columns:1fr 1fr;gap:8px}.indicator{background:#0b1727;border:1px solid #20334b;border-radius:11px;padding:10px}.indicator span{display:block;color:var(--muted);font-size:10px}.indicator b{display:block;font-size:14px;margin-top:4px}
-.log{width:100%;border-collapse:collapse;font-size:12px}.log th,.log td{text-align:left;padding:9px 6px;border-bottom:1px solid #20334b}.log th{color:var(--muted);font-weight:600}.empty{text-align:center;color:var(--muted);padding:17px}
-footer{max-width:980px;margin:auto;padding:0 18px 30px;color:var(--muted);font-size:11px;line-height:1.6}
-#message{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}.good{color:var(--green)!important}.bad{color:var(--red)!important}
-@media(max-width:720px){header{padding:17px 14px 12px}.grid{grid-template-columns:1fr}.signal{min-height:175px}.price{font-size:27px}.stats{grid-template-columns:repeat(2,1fr)}main{padding:0 11px 30px}.panel{padding:14px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081321">
+  <meta name="description" content="Trader Bot 27 - análisis técnico multi-broker y estadísticas de señales">
+  <title>Trader Bot 27 | AI Trading Intelligence</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
-<header>
- <div class="brand"><div class="logo">IQ</div><div><h1>IQ AI Trader</h1><div class="sub">FOREX · ASISTENTE DE ANÁLISIS DEMO</div></div></div>
- <button id="installBtn" class="quiet" hidden>＋ Instalar</button>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">27</div><div><strong>TRADER BOT 27</strong><small>AI TRADING INTELLIGENCE · MULTI-BROKER</small></div></div>
+  <div class="top-right"><span class="status-dot"></span><span id="connection">Sin datos conectados</span><span id="clock">--:--:--</span></div>
 </header>
 <main>
- <div class="notice"><b>Modo práctica:</b> esta app solo analiza precios y muestra señales. No se conecta a IQ Option ni ejecuta órdenes. Usa Forex normal; las cotizaciones pueden diferir de las de IQ Option.</div>
- <div class="grid">
-  <section class="panel">
-   <div class="topline"><div><div class="tiny">PAR ANALIZADO · VELA DE 1 MIN</div><div class="price" id="price">—</div><div class="status"><i class="dot" id="dot"></i><span id="connection">Sin conectar</span></div></div><div style="text-align:right"><div class="tiny">CAMBIO ÚLTIMA VELA</div><div id="change" style="font-size:15px;font-weight:750;margin-top:7px">—</div><div class="tiny" id="updated">Esperando datos</div></div></div>
-   <canvas id="chart" width="900" height="300" aria-label="Gráfico de velas"></canvas>
-   <div class="stats">
-    <div class="stat"><span>EMA 9</span><b id="ema9">—</b></div><div class="stat"><span>EMA 21</span><b id="ema21">—</b></div><div class="stat"><span>RSI 14</span><b id="rsi">—</b></div><div class="stat"><span>MACD</span><b id="macd">—</b></div>
-   </div>
+  <section class="notice"><strong>Modo de seguridad:</strong> análisis y registro manual. Esta versión no envía órdenes a IQ Option ni a MetaTrader 5. Verifica siempre los precios en tu broker antes de operar.</section>
+
+  <section class="toolbar panel">
+    <label>Activo<select id="symbol"><option value="EUR/USD">EUR/USD</option><option value="GBP/USD">GBP/USD</option><option value="AUD/USD">AUD/USD</option><option value="USD/JPY">USD/JPY</option><option value="USD/CHF">USD/CHF</option><option value="NZD/USD">NZD/USD</option><option value="USD/CAD">USD/CAD</option></select></label>
+    <label>Temporalidad<select id="tf"><option value="1min">1 minuto</option><option value="5min">5 minutos</option><option value="15min">15 minutos</option></select></label>
+    <label>Perfil<select id="mode"><option value="balanced">Equilibrado</option><option value="strict">Selectivo</option><option value="trend">Seguimiento de tendencia</option></select></label>
+    <label>Fuente<select id="provider"><option value="twelvedata">Twelve Data</option></select></label>
+    <button id="analyze" class="primary">Analizar ahora</button>
+    <button id="refresh" class="secondary">Actualizar gráfico</button>
   </section>
-  <section class="panel signal">
-   <div class="tiny">SEÑAL DEL SISTEMA</div><div class="signalWord wait" id="signal">ESPERAR</div>
-   <div class="signalDesc" id="signalDesc">Conecta tu fuente de datos para comenzar el análisis automático.</div>
-   <div class="pills"><span class="pill" id="trend">Tendencia: —</span><span class="pill" id="score">Coincidencias: —</span></div>
-   <div style="width:100%;margin-top:18px;text-align:left"><div class="sectionTitle">Lectura técnica</div><div class="indicators">
-    <div class="indicator"><span>Momentum</span><b id="momentum">—</b></div><div class="indicator"><span>MACD</span><b id="macdState">—</b></div><div class="indicator"><span>Soporte aprox.</span><b id="support">—</b></div><div class="indicator"><span>Resistencia aprox.</span><b id="resistance">—</b></div>
-   </div></div>
+
+  <section class="dashboard">
+    <div class="main-column">
+      <section class="panel chart-panel">
+        <div class="panel-heading"><div><h2>Gráfico de mercado</h2><small>Velas japonesas · EMA 9 / 20 / 50 / 200</small></div><span class="tag" id="chart-state">Esperando cotizaciones</span></div>
+        <div id="chart"></div>
+        <div class="market-stats">
+          <div><small>Precio</small><b id="price">—</b></div>
+          <div><small>Latencia API</small><b id="latency">—</b></div>
+          <div><small>Antigüedad del dato</small><b id="dataAge">—</b></div>
+          <div><small>Última vela recibida</small><b id="candleTime">—</b></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Conexión de datos</h2><small>Clave guardada únicamente en este navegador</small></div><span class="tag">Datos externos</span></div>
+        <div class="key-row"><input id="apiKey" type="password" autocomplete="off" placeholder="API Key de Twelve Data"><button id="toggleKey" class="secondary">Mostrar</button><button id="saveKey" class="secondary">Guardar clave</button></div>
+        <p class="muted warning">No pegues tu clave en archivos ni la publiques en GitHub. En una web pública, una clave guardada en el navegador puede ser visible para quien use ese dispositivo. Para producción se recomienda un servidor intermediario seguro.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Lectura técnica</h2><small>Indicadores calculados sobre las velas recibidas</small></div><span id="signalConfidence" class="tag">Sin análisis</span></div>
+        <div id="indicators" class="indicator-grid">
+          <div><small>EMA 9 / 20</small><b>—</b></div><div><small>EMA 50 / 200</small><b>—</b></div><div><small>RSI 14</small><b>—</b></div><div><small>MACD</small><b>—</b></div><div><small>ADX 14</small><b>—</b></div><div><small>ATR 14</small><b>—</b></div><div><small>Bollinger</small><b>—</b></div><div><small>Tendencia</small><b>—</b></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side-column">
+      <section class="panel signal-panel" id="signalPanel">
+        <div class="panel-heading"><div><h2>Señal sugerida</h2><small>Evaluación para la siguiente vela</small></div><span class="tag">No garantizada</span></div>
+        <div id="signal" class="signal-wait">ESPERAR</div>
+        <div id="signalScore" class="score">Sin análisis disponible</div>
+        <p id="signalReason" class="muted">Conecta una fuente de datos y pulsa Analizar ahora.</p>
+        <div class="signal-foot"><small>La señal es una evaluación estadística, no una instrucción ni garantía de rentabilidad.</small></div>
+        <button id="registerSignal" class="primary full" disabled>Registrar señal para seguimiento</button>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Plataformas</h2><small>Arquitectura multi-broker</small></div></div>
+        <div class="broker-row"><div><b>IQ Option</b><small>Análisis externo + ejecución manual</small></div><span class="tag tag-muted">Sin API oficial integrada</span></div>
+        <div class="broker-row"><div><b>MetaTrader 5</b><small>Preparado para puente local en PC</small></div><span class="tag tag-muted">Pendiente de configurar</span></div>
+        <p class="muted tiny">No se utiliza una API no oficial de IQ Option ni se almacenan credenciales del broker.</p>
+      </section>
+    </aside>
   </section>
- </div>
- <section class="panel" style="margin-top:13px">
-  <div class="topline"><div><div class="sectionTitle" style="margin:0">Configuración de datos</div><div class="tiny">Proveedor externo · clave guardada solo en este navegador</div></div><span class="pill">GRATUITO</span></div>
-  <div class="controls">
-   <div class="field"><label for="symbol">Par Forex</label><select id="symbol"><option value="AUD/USD">AUD/USD</option><option value="EUR/USD">EUR/USD</option><option value="GBP/USD">GBP/USD</option><option value="USD/JPY">USD/JPY</option><option value="USD/CAD">USD/CAD</option><option value="NZD/USD">NZD/USD</option><option value="USD/CHF">USD/CHF</option></select></div>
-   <div class="field"><label for="apikey">Twelve Data API Key</label><input id="apikey" type="password" placeholder="Pega aquí tu API key" autocomplete="off"></div>
-  </div>
-  <div class="actions"><button id="saveBtn" class="primary">Guardar y conectar</button><button id="refreshBtn">Actualizar ahora</button><button id="soundBtn" class="quiet">🔔 Activar alertas</button></div>
-  <div id="message">Necesitas una clave gratuita de Twelve Data para recibir cotizaciones reales.</div>
-  <div class="tiny" style="margin-top:8px">Plan gratuito: 800 créditos API al día. Esta versión consulta cada 2 minutos para mantenerse dentro del límite aproximado (720 consultas/día si funciona 24 h). No ofrece streaming tick-a-tick gratuito para pares reales.</div>
- </section>
- <section class="panel" style="margin-top:13px">
-  <div class="topline"><div><div class="sectionTitle" style="margin:0">Registro de señales</div><div class="tiny">Se guardan localmente en este dispositivo</div></div><button id="clearLog" class="quiet">Limpiar</button></div>
-  <div style="overflow-x:auto;margin-top:8px"><table class="log"><thead><tr><th>Hora</th><th>Par</th><th>Señal</th><th>Precio</th><th>Coincidencias</th></tr></thead><tbody id="log"><tr><td colspan="5" class="empty">Todavía no hay señales.</td></tr></tbody></table></div>
- </section>
+
+  <section class="panel stats-panel">
+    <div class="panel-heading"><div><h2>Estadísticas de efectividad</h2><small>Resultados que tú confirmas; guardados localmente en este dispositivo</small></div><button id="exportStats" class="secondary">Exportar CSV</button></div>
+    <div class="stats-grid">
+      <div class="stat-card"><small>Efectividad</small><strong id="winRate">—</strong><span>sobre resultados cerrados</span></div>
+      <div class="stat-card"><small>Aciertos</small><strong class="green" id="wins">0</strong><span>resultado favorable</span></div>
+      <div class="stat-card"><small>Fallos</small><strong class="red" id="losses">0</strong><span>resultado desfavorable</span></div>
+      <div class="stat-card"><small>Pendientes</small><strong id="pending">0</strong><span>sin evaluar</span></div>
+      <div class="stat-card"><small>Total registrado</small><strong id="total">0</strong><span>señales guardadas</span></div>
+    </div>
+    <div class="stats-note" id="statsNote">Registra señales y marca su resultado después de comprobar el cierre de la vela correspondiente. Las señales pendientes no cuentan como aciertos ni fallos.</div>
+    <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Activo</th><th>TF</th><th>Señal</th><th>Precio ref.</th><th>Resultado</th><th>Acción</th></tr></thead><tbody id="history"><tr><td colspan="7" class="empty">Todavía no hay señales registradas.</td></tr></tbody></table></div>
+    <div class="row-end"><button id="clearStats" class="danger">Borrar estadísticas locales</button></div>
+  </section>
+  <footer>TRADER BOT 27 · Herramienta de análisis y seguimiento. No es asesoría financiera. Opera primero en demo y valida la cotización y ejecución en tu plataforma.</footer>
 </main>
-<footer>
- <b>Importante:</b> las señales son reglas técnicas educativas, no predicciones ni garantías. CALL/PUT significa sesgo alcista/bajista según indicadores; no indica una entrada segura. Comprueba el precio y la vela en IQ Option antes de cualquier operación demo. El feed externo AUD/USD no replica el precio OTC ni necesariamente el precio exacto del broker.
-</footer>
-<script>
-const $=id=>document.getElementById(id);
-const state={bars:[],timer:null,sound:false,lastSignal:"",deferred:null};
-const fmt=(n)=>Number.isFinite(n)?n.toFixed(5):"—";
-function msg(t,cls=""){ $("message").textContent=t;$("message").className=cls; }
-function key(){return $("apikey").value.trim()||localStorage.getItem("iqat_key")||""}
-function symbol(){return $("symbol").value}
-function ema(values,period){let k=2/(period+1),out=[];let v=values[0];out.push(v);for(let i=1;i<values.length;i++){v=values[i]*k+v*(1-k);out.push(v)}return out}
-function rsi(values,p=14){if(values.length<=p)return 50;let g=0,l=0;for(let i=values.length-p;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)g+=d;else l-=d}if(l===0)return 100;return 100-100/(1+(g/p)/(l/p))}
-function calc(bars){
- const c=bars.map(x=>+x.close),e9=ema(c,9),e21=ema(c,21),fast=ema(c,12),slow=ema(c,26),m=fast.map((v,i)=>v-slow[i]),sig=ema(m,9),hist=m.map((v,i)=>v-sig[i]),rv=rsi(c,14);
- const last=bars[bars.length-1],prev=bars[bars.length-2],bull=e9.at(-1)>e21.at(-1),macdUp=hist.at(-1)>0,rsiUp=rv>=52&&rv<=68,rsiDown=rv<=48&&rv>=32,candleUp=+last.close>+last.open,candleDown=+last.close<+last.open;
- const call=[bull,macdUp,rsiUp,candleUp].filter(Boolean).length,put=[!bull,!macdUp,rsiDown,candleDown].filter(Boolean).length;
- let signal="ESPERAR",score=Math.max(call,put),desc="Indicadores mixtos: esperar una configuración más clara.";
- if(call>=3&&call>put){signal="CALL";desc="Sesgo alcista: EMA, MACD, RSI y vela muestran coincidencia suficiente."}
- if(put>=3&&put>call){signal="PUT";desc="Sesgo bajista: EMA, MACD, RSI y vela muestran coincidencia suficiente."}
- const recent=bars.slice(-30),support=Math.min(...recent.map(x=>+x.low)),resistance=Math.max(...recent.map(x=>+x.high));
- return {signal,score,call,put,desc,e9:e9.at(-1),e21:e21.at(-1),rsi:rv,macd:hist.at(-1),bull,support,resistance,momentum:c.at(-1)-c.at(-4)};
-}
-function draw(bars){
- const cv=$("chart"),ctx=cv.getContext("2d"),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
- if(!bars.length){ctx.fillStyle="#8da3bd";ctx.font="18px sans-serif";ctx.fillText("El gráfico aparecerá al conectar los datos",25,140);return}
- const data=bars.slice(-55),lo=Math.min(...data.map(x=>+x.low)),hi=Math.max(...data.map(x=>+x.high)),pad=(hi-lo)*.12||.0001,min=lo-pad,max=hi+pad;
- const y=v=>h-22-(v-min)/(max-min)*(h-45),step=w/data.length;
- ctx.strokeStyle="#233750";ctx.lineWidth=1;for(let i=0;i<5;i++){let yy=20+i*(h-45)/4;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke()}
- data.forEach((b,i)=>{let x=i*step+step/2,up=+b.close>=+b.open;ctx.strokeStyle=up?"#28d7a0":"#ff647c";ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y(+b.high));ctx.lineTo(x,y(+b.low));ctx.stroke();let top=y(Math.max(+b.open,+b.close)),bottom=y(Math.min(+b.open,+b.close));ctx.fillRect(x-step*.27,top,step*.54,Math.max(2,bottom-top))});
-}
-function render(){
- const b=state.bars;if(!b.length)return;const a=calc(b),last=b.at(-1),prev=b.at(-2),p=+last.close,delta=p-(+prev.close);
- $("price").textContent=fmt(p);$("change").textContent=(delta>=0?"+":"")+delta.toFixed(5);$("change").style.color=delta>=0?"var(--green)":"var(--red)";
- $("updated").textContent="Último dato: "+new Date(last.datetime.replace(" ","T")+"Z").toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
- $("ema9").textContent=fmt(a.e9);$("ema21").textContent=fmt(a.e21);$("rsi").textContent=a.rsi.toFixed(1);$("macd").textContent=a.macd.toFixed(6);
- $("signal").textContent=a.signal;$("signal").className="signalWord "+(a.signal==="CALL"?"call":a.signal==="PUT"?"put":"wait");$("signalDesc").textContent=a.desc;
- $("trend").textContent="Tendencia: "+(a.bull?"ALCISTA":"BAJISTA");$("score").textContent="Coincidencias: "+a.score+"/4";
- $("momentum").textContent=a.momentum>=0?"Positivo":"Negativo";$("macdState").textContent=a.macd>=0?"Sobre cero":"Bajo cero";$("support").textContent=fmt(a.support);$("resistance").textContent=fmt(a.resistance);
- $("dot").className="dot live";$("connection").textContent="Datos recibidos · Forex normal";draw(b);
- if(a.signal!=="ESPERAR"&&a.signal!==state.lastSignal){addLog(a.signal,p,a.score);if(state.sound)beep()}
- state.lastSignal=a.signal;
-}
-function addLog(sig,p,score){
- let logs=JSON.parse(localStorage.getItem("iqat_log")||"[]");logs.unshift({time:new Date().toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit"}),pair:symbol(),sig,price:fmt(p),score});logs=logs.slice(0,25);localStorage.setItem("iqat_log",JSON.stringify(logs));showLog();
-}
-function showLog(){let logs=JSON.parse(localStorage.getItem("iqat_log")||"[]");$("log").innerHTML=logs.length?logs.map(x=>`<tr><td>${x.time}</td><td>${x.pair}</td><td style="color:${x.sig==="CALL"?"var(--green)":"var(--red)"};font-weight:800">${x.sig}</td><td>${x.price}</td><td>${x.score}/4</td></tr>`).join(""):'<tr><td colspan="5" class="empty">Todavía no hay señales.</td></tr>'}
-async function fetchData(){
- const k=key();if(!k){msg("Introduce tu API key gratuita de Twelve Data para conectar.","bad");return}
- $("refreshBtn").disabled=true;$("connection").textContent="Consultando mercado…";
- try{
-  const url=`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol())}&interval=1min&outputsize=120&timezone=UTC&apikey=${encodeURIComponent(k)}`;
-  const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();
-  if(j.status==="error"||j.code||!j.values)throw new Error(j.message||"No se recibieron velas. Revisa la clave, el par o el límite del plan.");
-  state.bars=j.values.slice().reverse();render();msg("Conectado correctamente. Próxima actualización automática en 2 minutos.","good");
-  localStorage.setItem("iqat_key",k);localStorage.setItem("iqat_symbol",symbol());
- }catch(e){$("dot").className="dot";$("connection").textContent="Sin conexión";msg("Error: "+e.message,"bad")}
- finally{$("refreshBtn").disabled=false}
-}
-function start(){if(state.timer)clearInterval(state.timer);fetchData();state.timer=setInterval(fetchData,120000)}
-function beep(){try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.18)}catch(e){}}
-$("saveBtn").onclick=()=>{if($("apikey").value.trim())localStorage.setItem("iqat_key",$("apikey").value.trim());localStorage.setItem("iqat_symbol",symbol());start()};
-$("refreshBtn").onclick=fetchData;$("symbol").onchange=()=>{state.lastSignal="";start()};
-$("soundBtn").onclick=()=>{state.sound=!state.sound;$("soundBtn").textContent=state.sound?"🔔 Alertas activadas":"🔔 Activar alertas";if(state.sound)beep()};
-$("clearLog").onclick=()=>{localStorage.removeItem("iqat_log");showLog()};
-$("symbol").value=localStorage.getItem("iqat_symbol")||"AUD/USD";$("apikey").value=localStorage.getItem("iqat_key")||"";showLog();draw([]);
-if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
-let promptEvent;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();promptEvent=e;$("installBtn").hidden=false});
-$("installBtn").onclick=async()=>{if(promptEvent){promptEvent.prompt();await promptEvent.userChoice;promptEvent=null;$("installBtn").hidden=true}else msg("En Chrome Android: menú ⋮ → Instalar aplicación o Añadir a pantalla de inicio.")};
-if(key())start();
-</script>
-</body></html>
+<script src="app.js"></script>
+</body>
+</html>
