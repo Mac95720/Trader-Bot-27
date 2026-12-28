@@ -1,94 +1,34 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#081321">
-  <meta name="description" content="Trader Bot 27 - análisis técnico multi-broker y estadísticas de señales">
-  <title>Trader Bot 27 | AI Trading Intelligence</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
-  <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081321"><meta name="description" content="Trader Bot 27: análisis técnico y seguimiento automático de predicciones en demo.">
+  <title>Trader Bot 27</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css">
+  <script defer src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+  <script defer src="core.js"></script><script defer src="app.js"></script>
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><div class="brand-mark">27</div><div><strong>TRADER BOT 27</strong><small>AI TRADING INTELLIGENCE · MULTI-BROKER</small></div></div>
-  <div class="top-right"><span class="status-dot"></span><span id="connection">Sin datos conectados</span><span id="clock">--:--:--</span></div>
-</header>
+<header class="topbar"><div class="brand"><div class="brand-mark">27</div><div><strong>TRADER BOT 27</strong><small>ANÁLISIS TÉCNICO · DEMO · MULTI-BROKER</small></div></div><div class="top-right"><span class="status-dot"></span><span id="connection">Esperando conexión</span><span id="clock">--:--:--</span></div></header>
 <main>
-  <section class="notice"><strong>Modo de seguridad:</strong> análisis y registro manual. Esta versión no envía órdenes a IQ Option ni a MetaTrader 5. Verifica siempre los precios en tu broker antes de operar.</section>
-
+  <section class="notice"><b>Modo seguro:</b> el bot analiza y registra resultados; no ejecuta órdenes. Utiliza únicamente cuentas demo y confirma manualmente cualquier operación en tu broker.</section>
   <section class="toolbar panel">
-    <label>Activo<select id="symbol"><option value="EUR/USD">EUR/USD</option><option value="GBP/USD">GBP/USD</option><option value="AUD/USD">AUD/USD</option><option value="USD/JPY">USD/JPY</option><option value="USD/CHF">USD/CHF</option><option value="NZD/USD">NZD/USD</option><option value="USD/CAD">USD/CAD</option></select></label>
-    <label>Temporalidad<select id="tf"><option value="1min">1 minuto</option><option value="5min">5 minutos</option><option value="15min">15 minutos</option></select></label>
-    <label>Perfil<select id="mode"><option value="balanced">Equilibrado</option><option value="strict">Selectivo</option><option value="trend">Seguimiento de tendencia</option></select></label>
-    <label>Fuente<select id="provider"><option value="twelvedata">Twelve Data</option></select></label>
-    <button id="analyze" class="primary">Analizar ahora</button>
-    <button id="refresh" class="secondary">Actualizar gráfico</button>
+    <label>Divisa<select id="symbol"><option>EUR/USD</option><option>GBP/USD</option><option selected>AUD/USD</option><option>USD/JPY</option><option>USD/CHF</option><option>NZD/USD</option><option>USD/CAD</option><option>EUR/JPY</option><option>GBP/JPY</option></select></label>
+    <label>Temporalidad<select id="tf"><option value="1min" selected>1 minuto</option><option value="5min">5 minutos</option><option value="15min">15 minutos</option></select></label>
+    <label>Perfil técnico<select id="mode"><option value="balanced" selected>Equilibrado</option><option value="strict">Selectivo</option><option value="trend">Tendencial</option></select></label>
+    <button id="analyze" class="primary analyze-button">ANALIZAR</button>
   </section>
-
   <section class="dashboard">
     <div class="main-column">
-      <section class="panel chart-panel">
-        <div class="panel-heading"><div><h2>Gráfico de mercado</h2><small>Velas japonesas · EMA 9 / 20 / 50 / 200</small></div><span class="tag" id="chart-state">Esperando cotizaciones</span></div>
-        <div id="chart"></div>
-        <div class="market-stats">
-          <div><small>Precio</small><b id="price">—</b></div>
-          <div><small>Latencia API</small><b id="latency">—</b></div>
-          <div><small>Antigüedad del dato</small><b id="dataAge">—</b></div>
-          <div><small>Última vela recibida</small><b id="candleTime">—</b></div>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-heading"><div><h2>Conexión de datos</h2><small>Clave guardada únicamente en este navegador</small></div><span class="tag">Datos externos</span></div>
-        <div class="key-row"><input id="apiKey" type="password" autocomplete="off" placeholder="API Key de Twelve Data"><button id="toggleKey" class="secondary">Mostrar</button><button id="saveKey" class="secondary">Guardar clave</button></div>
-        <p class="muted warning">No pegues tu clave en archivos ni la publiques en GitHub. En una web pública, una clave guardada en el navegador puede ser visible para quien use ese dispositivo. Para producción se recomienda un servidor intermediario seguro.</p>
-      </section>
-
-      <section class="panel">
-        <div class="panel-heading"><div><h2>Lectura técnica</h2><small>Indicadores calculados sobre las velas recibidas</small></div><span id="signalConfidence" class="tag">Sin análisis</span></div>
-        <div id="indicators" class="indicator-grid">
-          <div><small>EMA 9 / 20</small><b>—</b></div><div><small>EMA 50 / 200</small><b>—</b></div><div><small>RSI 14</small><b>—</b></div><div><small>MACD</small><b>—</b></div><div><small>ADX 14</small><b>—</b></div><div><small>ATR 14</small><b>—</b></div><div><small>Bollinger</small><b>—</b></div><div><small>Tendencia</small><b>—</b></div>
-        </div>
-      </section>
+      <section class="panel chart-panel"><div class="panel-heading"><div><h2>Gráfico dinámico</h2><small>Velas japonesas · EMA 9 / 20 / 50 / 200</small></div><span class="tag" id="chart-state">Esperando datos</span></div><div id="chart" aria-label="Gráfico de velas"></div><div class="market-stats"><div><small>Precio actual</small><b id="price">—</b></div><div><small>Latencia</small><b id="latency">—</b></div><div><small>Dato recibido</small><b id="dataAge">—</b></div><div><small>Última vela</small><b id="candleTime">—</b></div></div><p class="muted tiny" id="chartNote">El gráfico se actualiza automáticamente. Este refresco no inicia análisis.</p></section>
+      <section class="panel"><div class="panel-heading"><div><h2>Lectura técnica</h2><small>Se calcula únicamente al pulsar ANALIZAR</small></div><span id="signalConfidence" class="tag">Sin análisis</span></div><div id="indicators" class="indicator-grid"><div><small>EMA 9 / 20</small><b>—</b></div><div><small>EMA 50 / 200</small><b>—</b></div><div><small>RSI 14</small><b>—</b></div><div><small>MACD</small><b>—</b></div><div><small>ADX / DI</small><b>—</b></div><div><small>ATR 14</small><b>—</b></div><div><small>Bollinger</small><b>—</b></div><div><small>Tendencia</small><b>—</b></div></div></section>
     </div>
-
     <aside class="side-column">
-      <section class="panel signal-panel" id="signalPanel">
-        <div class="panel-heading"><div><h2>Señal sugerida</h2><small>Evaluación para la siguiente vela</small></div><span class="tag">No garantizada</span></div>
-        <div id="signal" class="signal-wait">ESPERAR</div>
-        <div id="signalScore" class="score">Sin análisis disponible</div>
-        <p id="signalReason" class="muted">Conecta una fuente de datos y pulsa Analizar ahora.</p>
-        <div class="signal-foot"><small>La señal es una evaluación estadística, no una instrucción ni garantía de rentabilidad.</small></div>
-        <button id="registerSignal" class="primary full" disabled>Registrar señal para seguimiento</button>
-      </section>
-
-      <section class="panel">
-        <div class="panel-heading"><div><h2>Plataformas</h2><small>Arquitectura multi-broker</small></div></div>
-        <div class="broker-row"><div><b>IQ Option</b><small>Análisis externo + ejecución manual</small></div><span class="tag tag-muted">Sin API oficial integrada</span></div>
-        <div class="broker-row"><div><b>MetaTrader 5</b><small>Preparado para puente local en PC</small></div><span class="tag tag-muted">Pendiente de configurar</span></div>
-        <p class="muted tiny">No se utiliza una API no oficial de IQ Option ni se almacenan credenciales del broker.</p>
-      </section>
+      <section class="panel signal-panel"><div class="panel-heading"><div><h2>Predicción</h2><small>Una sola predicción activa</small></div><span class="tag">No garantizada</span></div><div id="signal" class="signal signal-wait">ESPERAR</div><div id="signalScore" class="score">Pulsa ANALIZAR para evaluar el mercado.</div><p id="signalReason" class="muted">No se realiza análisis al abrir o actualizar la aplicación.</p><div class="prediction-box"><small>Estado de seguimiento</small><b id="predictionStatus">Sin predicción activa</b><small id="predictionCountdown">—</small></div><div class="manual-actions"><button id="callHint" class="call-hint" disabled>CALL</button><button id="putHint" class="put-hint" disabled>PUT</button></div><p class="muted tiny">Indicaciones visuales solamente. No envían operaciones al broker.</p></section>
+      <section class="panel"><div class="panel-heading"><div><h2>Plataformas</h2><small>Operación manual en demo</small></div></div><div class="broker-row"><div><b>IQ Option</b><small>Confirmación y operación manual</small></div><span class="tag tag-muted">Externo</span></div><div class="broker-row"><div><b>MetaTrader 5</b><small>Uso manual en cuenta demo</small></div><span class="tag tag-muted">Externo</span></div><p class="muted tiny">No se conecta a credenciales del broker ni utiliza API de ejecución.</p></section>
     </aside>
   </section>
-
-  <section class="panel stats-panel">
-    <div class="panel-heading"><div><h2>Estadísticas de efectividad</h2><small>Resultados que tú confirmas; guardados localmente en este dispositivo</small></div><button id="exportStats" class="secondary">Exportar CSV</button></div>
-    <div class="stats-grid">
-      <div class="stat-card"><small>Efectividad</small><strong id="winRate">—</strong><span>sobre resultados cerrados</span></div>
-      <div class="stat-card"><small>Aciertos</small><strong class="green" id="wins">0</strong><span>resultado favorable</span></div>
-      <div class="stat-card"><small>Fallos</small><strong class="red" id="losses">0</strong><span>resultado desfavorable</span></div>
-      <div class="stat-card"><small>Pendientes</small><strong id="pending">0</strong><span>sin evaluar</span></div>
-      <div class="stat-card"><small>Total registrado</small><strong id="total">0</strong><span>señales guardadas</span></div>
-    </div>
-    <div class="stats-note" id="statsNote">Registra señales y marca su resultado después de comprobar el cierre de la vela correspondiente. Las señales pendientes no cuentan como aciertos ni fallos.</div>
-    <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Activo</th><th>TF</th><th>Señal</th><th>Precio ref.</th><th>Resultado</th><th>Acción</th></tr></thead><tbody id="history"><tr><td colspan="7" class="empty">Todavía no hay señales registradas.</td></tr></tbody></table></div>
-    <div class="row-end"><button id="clearStats" class="danger">Borrar estadísticas locales</button></div>
-  </section>
-  <footer>TRADER BOT 27 · Herramienta de análisis y seguimiento. No es asesoría financiera. Opera primero en demo y valida la cotización y ejecución en tu plataforma.</footer>
+  <section class="panel stats-panel"><div class="panel-heading"><div><h2>Estadísticas</h2><small>Resultados evaluados automáticamente al cierre de la siguiente vela</small></div><button id="exportStats" class="secondary">Exportar CSV</button></div><div class="stats-grid"><div class="stat-card"><small>Efectividad</small><strong id="winRate">—</strong><span>Aciertos / (aciertos + fallos)</span></div><div class="stat-card"><small>Aciertos</small><strong id="wins" class="green">0</strong><span>CALL/PUT correctos</span></div><div class="stat-card"><small>Fallos</small><strong id="losses" class="red">0</strong><span>Dirección incorrecta</span></div><div class="stat-card"><small>Empates</small><strong id="ties">0</strong><span>Cierres iguales</span></div><div class="stat-card"><small>Pendientes</small><strong id="pending">0</strong><span>En seguimiento</span></div><div class="stat-card"><small>Total</small><strong id="total">0</strong><span>Predicciones guardadas</span></div></div><p id="statsNote" class="stats-note">Las estadísticas se guardan en este dispositivo y sobreviven al cierre o actualización de la aplicación. No se sincronizan entre dispositivos.</p><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Divisa</th><th>TF</th><th>Señal</th><th>Referencia</th><th>Cierre siguiente</th><th>Resultado</th></tr></thead><tbody id="history"><tr><td colspan="7" class="empty">Todavía no hay predicciones.</td></tr></tbody></table></div><div class="row-end"><button id="clearStats" class="danger">Borrar historial local</button></div></section>
+  <section class="panel api-panel" id="api-connection"><div class="panel-heading"><div><h2>Conexión API de mercado</h2><small>Proveedor de datos · la clave se guarda solo en este navegador</small></div><span class="tag" id="apiState">Sin configurar</span></div><label class="api-label">Proveedor<select id="provider"><option value="twelvedata">Twelve Data · plan gratuito disponible</option></select></label><div class="key-row"><input id="apiKey" type="password" autocomplete="off" placeholder="Pega tu API key gratuita de Twelve Data"><button id="toggleKey" class="secondary">Mostrar</button><button id="saveKey" class="primary">Guardar clave</button></div><div class="api-actions"><a href="https://twelvedata.com/pricing" target="_blank" rel="noopener">Consultar plan gratuito</a><button id="forgetKey" class="danger">Eliminar clave guardada</button></div><p class="muted warning">No se requiere OpenAI ni API de pago: Twelve Data ofrece un plan Basic gratuito con límites de uso. Importante: su licencia Basic es para uso personal/interno; el proveedor indica que mostrar datos a usuarios externos o al público desde una web/app puede requerir un plan comercial. GitHub Pages es público, por lo que verifica esa licencia antes de compartir el sitio. La clave se almacena en localStorage y no debe considerarse secreta en una web pública.</p><p class="muted tiny">La latencia mide la respuesta HTTP del proveedor, no la latencia del broker. El gráfico consulta datos periódicamente; el análisis técnico solo se ejecuta al pulsar ANALIZAR.</p></section>
+  <footer>TRADER BOT 27 · Herramienta de análisis y seguimiento, no asesoría financiera. Opera únicamente en demo.</footer>
 </main>
-<script src="app.js"></script>
-</body>
-</html>
+</body></html>

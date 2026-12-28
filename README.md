@@ -1,35 +1,39 @@
 # Trader Bot 27
 
-Paquete web/PWA para análisis técnico y seguimiento de señales.
+PWA estática para GitHub Pages. Analiza pares Forex, muestra velas dinámicas y evalúa automáticamente una predicción cuando cierra la vela siguiente a la vela de referencia.
 
-## Archivos principales
-- `index.html`: interfaz.
-- `app.js`: descarga de datos, indicadores, señal indicativa y estadísticas.
-- `styles.css`: diseño adaptable a PC y Android.
-- `manifest.json`, `sw.js`, `icon.svg`: instalación PWA y caché.
+## Archivos
+- `index.html`: interfaz adaptable a Android y PC.
+- `styles.css`: estilos responsivos.
+- `app.js`: actualización del gráfico, conexión al proveedor, ciclo de predicción, estadísticas y sonidos.
+- `core.js`: indicadores técnicos y reglas de evaluación, sin dependencias de interfaz.
+- `manifest.json`, `manifest.webmanifest`, `sw.js`, `icon.svg`: instalación PWA y caché.
+- `tests/core.test.cjs`: pruebas de cálculos principales.
 
-## Instalación en GitHub Pages
-1. Descarga y descomprime el ZIP.
-2. Sube el contenido de la carpeta `Trader-Bot-27` a la raíz del repositorio GitHub.
-3. Acepta reemplazar `index.html`, `app.js`, `styles.css`, `manifest.json`, `sw.js` e `icon.svg`.
-4. Espera la publicación de GitHub Pages.
-5. En el navegador, fuerza una recarga o borra los datos del sitio si aparece la versión antigua.
+## Publicar en GitHub Pages
+1. Descarga el ZIP y descomprímelo.
+2. Sube el contenido de esta carpeta a la raíz de `Mac95720/Trader-Bot-27`, reemplazando los archivos de la aplicación.
+3. Espera la publicación de GitHub Pages y recarga la aplicación. Si se muestra una versión antigua, cierra la PWA y fuerza la recarga para actualizar el service worker.
 
 ## Datos de mercado
-La versión incluye integración directa desde el navegador con Twelve Data. Se requiere una API key de Twelve Data y los límites dependen del plan del proveedor. La clave queda guardada en localStorage del navegador: no es un método seguro para una web pública. Para uso público debe implementarse un backend/proxy que proteja la clave.
+Se usa Twelve Data desde el navegador. La plataforma ofrece un plan Basic gratuito (actualmente 8 créditos/minuto y 800 solicitudes/día), sujeto a límites y disponibilidad por símbolo. No se requiere OpenAI ni una API de pago o suscripción. **Licencia importante:** el plan Basic es para uso personal/interno; Twelve Data indica que si los datos se muestran a usuarios externos, clientes o al público desde una web/app, puede requerirse un plan comercial. GitHub Pages es público: verifica las condiciones del proveedor antes de compartir la página. El usuario debe obtener su propia clave gratuita en https://twelvedata.com/ y guardarla al final de la aplicación. La clave queda en `localStorage` de ese navegador; no es un secreto seguro en una aplicación pública.
 
-## Estadísticas
-Las señales CALL/PUT pueden registrarse y luego marcarse manualmente como Acierto o Fallo tras comprobar el resultado en el broker. La efectividad se calcula como:
-`aciertos / (aciertos + fallos) * 100`
-Las señales pendientes no entran en el cálculo. Los datos quedan en el almacenamiento local del navegador y pueden exportarse a CSV. No se sincronizan entre PC y Android.
+El gráfico consulta datos automáticamente cada 30 segundos. Esta actualización no ejecuta el análisis. Solo el botón **ANALIZAR** inicia una evaluación. El proveedor puede entregar datos retrasados o incompletos; verifica la hora y el precio de tu broker.
 
-## Brokers
-- IQ Option: esta aplicación no integra una API oficial de ejecución ni envía órdenes. Se usa como analizador externo y registro manual.
-- MetaTrader 5: la integración de ejecución requiere un componente local para Windows, una cuenta demo de un broker compatible y pruebas adicionales. No está habilitada en esta versión.
+## Predicciones y estadísticas
+- Solo puede existir una predicción pendiente.
+- La referencia es la última vela completamente cerrada al momento de pulsar ANALIZAR.
+- Se espera el cierre de la vela inmediatamente siguiente. CALL acierta si su cierre es superior al cierre de referencia; PUT acierta si es inferior; un cierre igual se registra como empate.
+- Los resultados se registran automáticamente. La efectividad es `aciertos / (aciertos + fallos) * 100`; los empates no entran en el denominador.
+- El historial y la predicción activa se guardan en el almacenamiento local del dispositivo. No se sincronizan entre Android y PC.
+- Se emiten sonidos distintos para aciertos y fallos; el sonido puede depender de los permisos del navegador.
 
-## Alcance y advertencias
-- No contiene OpenAI ni requiere una API de OpenAI.
-- Las señales son heurísticas basadas en indicadores, no un sistema de predicción garantizado ni asesoría financiera.
-- La latencia mostrada mide el tiempo de respuesta HTTP de Twelve Data, no la latencia de ejecución del broker.
-- La última vela puede estar en formación; comprueba el cierre y el horario del broker antes de evaluar el resultado.
-- Usar primero en demo.
+## Seguridad y alcance
+No ejecuta órdenes, no guarda credenciales de IQ Option/MetaTrader 5 y no opera con dinero real. CALL/PUT son indicaciones para operaciones manuales en una cuenta demo. Los indicadores y reglas son heurísticos, no garantizan resultados ni constituyen asesoría financiera.
+
+## Pruebas
+Con Node.js 18 o superior:
+
+```bash
+node tests/core.test.cjs
+```

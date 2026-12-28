@@ -1,17 +1,1 @@
-{
-  "name": "IQ AI Trader",
-  "short_name": "IQ AI Trader",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#08111f",
-  "theme_color": "#08111f",
-  "description": "Asistente de análisis técnico Forex para práctica demo.",
-  "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
-}
+{"name":"Trader Bot 27","short_name":"Trader Bot 27","description":"Análisis técnico y seguimiento de predicciones en demo","start_url":"./","scope":"./","display":"standalone","background_color":"#081321","theme_color":"#081321","orientation":"any","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
