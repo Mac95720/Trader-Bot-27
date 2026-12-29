@@ -1,7 +1,7 @@
 {
-  "name": "Trader Bot 27 Pro v1.1.0",
+  "name": "Trader Bot 27 Pro",
   "short_name": "TB27 Pro",
-  "description": "Analizador multi-activo con RSI 5/14, alertas de cierre apalancado, Telegram y puente local para IQ Option.",
+  "description": "Analizador multi-activo para Android (PWA) con RSI configurable, parámetros ajustables y gestión de API Key de Twelve Data.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b0816",
