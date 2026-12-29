@@ -4,7 +4,7 @@ const KEY_TF = 'bt27_tf_v1';
 const KEY_PREC = 'bt27_prec_v1';
 const KEY_PARAMS = 'bt27_params_v1';
 const KEY_TRADES = 'bt27_trades_v1';
-const APP_VERSION = 'v1.3.0';
+const APP_VERSION = 'v1.4.0';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -29,6 +29,14 @@ let autoActive = false;
 let clockTimer = null;
 let isAnalyzing = false;
 let deferredInstallPrompt = null;
+
+let latestCandles = [];
+let scannerState = {
+    mode: 'wait', // 'buy' | 'sell' | 'wait'
+    confidence: 0,
+    scanning: false,
+    phase: 0
+};
 
 function tfSeconds(tf) {
     return ({ '1min': 60, '5min': 300, '15min': 900, '1h': 3600 })[tf] || 300;
@@ -65,7 +73,7 @@ function loadTrades() {
 }
 
 function saveTrades(list) {
-    try { localStorage.setItem(KEY_TRADES, JSON.stringify(list.slice(0, 100))); } catch (e) {}
+    try { localStorage.setItem(KEY_TRADES, JSON.stringify(list.slice(0, 120))); } catch (e) {}
 }
 
 function setConnStatus(ok, text) {
@@ -126,6 +134,190 @@ function calcRsi(closes, period = 14) {
     return 100 - 100 / (1 + avgG / avgL);
 }
 
+function evaluatePreviousTrades(trades, pair, tf, latestCandle) {
+    if (!latestCandle || !Array.isArray(trades)) return trades;
+    return trades.map(t => {
+        if (t.status && t.status !== 'PENDIENTE') return t;
+        if (t.pair !== pair || t.tf !== tf) return t;
+        if (t.candleTime === latestCandle.time) return t;
+        if (t.signal !== 'COMPRA' && t.signal !== 'VENTA') return t;
+
+        const entry = Number(t.refClosePrice || 0);
+        const close = Number(latestCandle.close || 0);
+        if (!entry || !close) return t;
+
+        const diffPct = Math.abs((close - entry) / entry) * 100;
+        if (diffPct < 0.015) {
+            return { ...t, status: 'DOJI', evalPrice: close };
+        }
+        const won = (t.signal === 'COMPRA' && close > entry) || (t.signal === 'VENTA' && close < entry);
+        return { ...t, status: won ? 'ACIERTO' : 'FALLO', evalPrice: close };
+    });
+}
+
+function renderStatsAndHistory() {
+    const trades = loadTrades();
+    let wins = 0, losses = 0, doji = 0;
+    trades.forEach(t => {
+        if (t.status === 'ACIERTO') wins++;
+        else if (t.status === 'FALLO') losses++;
+        else if (t.status === 'DOJI') doji++;
+    });
+    const total = wins + losses;
+    const winrate = total > 0 ? Math.round((wins / total) * 100) : 0;
+
+    const wEl = document.getElementById('statWins');
+    const lEl = document.getElementById('statLosses');
+    const dEl = document.getElementById('statDoji');
+    const rEl = document.getElementById('statWinrate');
+    if (wEl) wEl.textContent = String(wins);
+    if (lEl) lEl.textContent = String(losses);
+    if (dEl) dEl.textContent = String(doji);
+    if (rEl) rEl.textContent = `${winrate}%`;
+
+    const countEl = document.getElementById('histCount');
+    const listEl = document.getElementById('histList');
+    if (countEl) countEl.textContent = `${trades.length} registros`;
+    if (!listEl) return;
+    if (!trades.length) {
+        listEl.innerHTML = '<div class="brand-sub">Sin análisis registrados.</div>';
+        return;
+    }
+    listEl.innerHTML = trades.slice(0, 15).map(t => {
+        const badge = t.status ? ` [${t.status}]` : '';
+        return `<div class="hist-item"><span><strong>${t.signal}</strong>${badge} • ${t.pair} (${t.tf})</span><span>${t.conf}% • ${t.candleTime}</span></div>`;
+    }).join('');
+}
+
+function drawScannerLoop() {
+    const canvas = document.getElementById('scannerCanvas');
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        scannerState.phase += scannerState.scanning ? 0.16 : 0.055;
+
+        const palette = scannerState.mode === 'buy'
+            ? { main: '#2dd4bf', glow: 'rgba(45, 212, 191, 0.25)', bg: '#071618' }
+            : (scannerState.mode === 'sell'
+                ? { main: '#fb7185', glow: 'rgba(251, 113, 133, 0.25)', bg: '#190812' }
+                : { main: '#22d3ee', glow: 'rgba(167, 139, 250, 0.22)', bg: '#090614' });
+
+        ctx.fillStyle = palette.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Grid subtle lines
+        ctx.strokeStyle = 'rgba(167, 139, 250, 0.12)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 32) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+
+        // Animated prediction wave
+        const ampBase = Math.max(8, (scannerState.confidence / 100) * 24);
+        ctx.beginPath();
+        for (let x = 0; x < w; x += 4) {
+            const norm = x / w;
+            const env = Math.sin(norm * Math.PI);
+            const y = h / 2 + Math.sin(x * 0.055 + scannerState.phase) * ampBase * env
+                + Math.cos(x * 0.11 - scannerState.phase * 1.3) * (ampBase * 0.35) * env;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = palette.main;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Moving scan cursor
+        const scanX = ((scannerState.phase * 26) % (w + 60)) - 30;
+        const grad = ctx.createLinearGradient(scanX - 30, 0, scanX + 30, 0);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.5, palette.glow);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(scanX - 30, 0, 60, h);
+    }
+    requestAnimationFrame(drawScannerLoop);
+}
+
+function drawCandlesChart(candles, pair, tf) {
+    const canvas = document.getElementById('candlesCanvas');
+    const meta = document.getElementById('chartMeta');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#090614';
+    ctx.fillRect(0, 0, w, h);
+
+    if (!Array.isArray(candles) || candles.length < 2) {
+        ctx.fillStyle = '#b4a7d6';
+        ctx.font = '13px sans-serif';
+        ctx.fillText('Conecta Twelve Data y analiza para ver las velas', 16, h / 2);
+        if (meta) meta.textContent = 'Sin datos';
+        return;
+    }
+
+    const view = candles.slice(-36);
+    let minP = Infinity, maxP = -Infinity;
+    view.forEach(c => {
+        if (c.low < minP) minP = c.low;
+        if (c.high > maxP) maxP = c.high;
+    });
+    const span = Math.max(1e-9, maxP - minP);
+    const padY = 18;
+    const plotH = h - padY * 2;
+    const toY = (p) => padY + (1 - (p - minP) / span) * plotH;
+
+    // Horizontal guides
+    ctx.strokeStyle = 'rgba(167, 139, 250, 0.14)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 3; i++) {
+        const y = padY + (plotH / 3) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 58, y); ctx.stroke();
+    }
+
+    const plotW = w - 64;
+    const step = plotW / view.length;
+    const bodyW = Math.max(3, step * 0.62);
+
+    view.forEach((c, idx) => {
+        const x = 8 + idx * step + step / 2;
+        const yHigh = toY(c.high);
+        const yLow = toY(c.low);
+        const yOpen = toY(c.open);
+        const yClose = toY(c.close);
+        const bull = c.close >= c.open;
+        const color = bull ? '#2dd4bf' : '#fb7185';
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x, yHigh); ctx.lineTo(x, yLow); ctx.stroke();
+
+        const top = Math.min(yOpen, yClose);
+        const height = Math.max(2, Math.abs(yClose - yOpen));
+        ctx.fillStyle = color;
+        ctx.fillRect(x - bodyW / 2, top, bodyW, height);
+    });
+
+    // Price labels on right
+    const last = view[view.length - 1];
+    const dec = last.close < 10 ? 5 : 2;
+    ctx.fillStyle = '#b4a7d6';
+    ctx.font = '11px monospace';
+    ctx.fillText(maxP.toFixed(dec), w - 54, padY + 6);
+    ctx.fillText(minP.toFixed(dec), w - 54, h - padY);
+
+    const lastY = toY(last.close);
+    ctx.strokeStyle = '#22d3ee';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(0, lastY); ctx.lineTo(w - 56, lastY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (meta) meta.textContent = `${pair} • ${tf} • ${last.close.toFixed(dec)}`;
+}
+
 async function fetchCandles(symbol, interval, outputsize, apiKey) {
     const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&outputsize=${encodeURIComponent(outputsize)}&apikey=${encodeURIComponent(apiKey)}`;
     const res = await fetch(url);
@@ -159,7 +351,9 @@ async function connectAndTestKey() {
     try {
         const pair = document.getElementById('pairSelect')?.value || 'EUR/USD';
         const tf = document.getElementById('tfSelect')?.value || '5min';
-        const candles = await fetchCandles(pair, tf, 20, key);
+        const candles = await fetchCandles(pair, tf, 40, key);
+        latestCandles = candles;
+        drawCandlesChart(candles, pair, tf);
         saveKey(key);
         const last = candles[candles.length - 1];
         setConnStatus(true, `Conectado • ${pair} ${last.close}`);
@@ -179,21 +373,6 @@ function clearApiKey() {
     }
     setConnStatus(null, 'Sin conectar a Twelve Data');
     renderBanner('connBanner', 'Clave borrada. Ingresa una nueva API Key y toca <strong>Conectar y probar</strong>.', '', true);
-}
-
-function renderHistory() {
-    const trades = loadTrades();
-    const countEl = document.getElementById('histCount');
-    const listEl = document.getElementById('histList');
-    if (countEl) countEl.textContent = `${trades.length} registros`;
-    if (!listEl) return;
-    if (!trades.length) {
-        listEl.innerHTML = '<div class="brand-sub">Sin análisis registrados.</div>';
-        return;
-    }
-    listEl.innerHTML = trades.slice(0, 15).map(t =>
-        `<div class="hist-item"><span><strong>${t.signal}</strong> • ${t.pair} (${t.tf}, RSI ${t.rsiPeriod})</span><span>${t.conf}% • ${t.candleTime}</span></div>`
-    ).join('');
 }
 
 async function analyzeNow() {
@@ -216,12 +395,16 @@ async function analyzeNow() {
     }
 
     isAnalyzing = true;
+    scannerState.scanning = true;
     const btn = document.getElementById('btnAnalyze');
     if (btn) btn.disabled = true;
 
     try {
         const candles = await fetchCandles(pair, tf, params.candlesCount, key);
+        latestCandles = candles;
+        drawCandlesChart(candles, pair, tf);
         saveKey(key);
+
         const closes = candles.map(c => c.close);
         const last = candles[candles.length - 1];
         const rsiVal = calcRsi(closes, params.rsiPeriod);
@@ -247,6 +430,9 @@ async function analyzeNow() {
             note = ' (señal moderada ≥50%)';
         }
 
+        scannerState.mode = signal === 'COMPRA' ? 'buy' : (signal === 'VENTA' ? 'sell' : 'wait');
+        scannerState.confidence = confidence;
+
         const hero = document.getElementById('signalHero');
         hero.className = 'signal-hero ' + (signal === 'COMPRA' ? 'state-buy' : (signal === 'VENTA' ? 'state-sell' : 'state-wait'));
         document.getElementById('heroAction').textContent = signal;
@@ -260,24 +446,30 @@ async function analyzeNow() {
         setConnStatus(true, `Conectado • ${pair} ${last.close}`);
         renderBanner('connBanner', `✅ Última lectura OK (${last.time} UTC).`, 'ok');
 
-        const trades = loadTrades();
-        trades.unshift({
-            pair,
-            tf,
-            signal,
-            rsiPeriod: params.rsiPeriod,
-            rsi: rsiVal.toFixed(1),
-            conf: confidence,
-            candleTime: last.time
-        });
+        let trades = evaluatePreviousTrades(loadTrades(), pair, tf, last);
+        const alreadyLogged = trades.some(t => t.pair === pair && t.tf === tf && t.candleTime === last.time);
+        if (!alreadyLogged) {
+            trades.unshift({
+                pair,
+                tf,
+                signal,
+                rsiPeriod: params.rsiPeriod,
+                rsi: rsiVal.toFixed(1),
+                conf: confidence,
+                refClosePrice: last.close,
+                status: (signal === 'COMPRA' || signal === 'VENTA') ? 'PENDIENTE' : 'DOJI',
+                candleTime: last.time
+            });
+        }
         saveTrades(trades);
-        renderHistory();
+        renderStatsAndHistory();
         playSignalTone(signal);
     } catch (err) {
         setConnStatus(false, 'Error API');
         renderBanner('connBanner', `❌ Error al consultar Twelve Data: ${err.message}`, 'err');
         document.getElementById('heroDetail').textContent = `Error: ${err.message}`;
     } finally {
+        scannerState.scanning = false;
         isAnalyzing = false;
         if (btn) btn.disabled = false;
     }
@@ -397,7 +589,9 @@ function initPwaControls() {
 
 window.addEventListener('DOMContentLoaded', () => {
     startClock();
-    renderHistory();
+    renderStatsAndHistory();
+    drawCandlesChart([], 'EUR/USD', '5min');
+    requestAnimationFrame(drawScannerLoop);
     initPwaControls();
 
     try {
@@ -420,11 +614,13 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('pairSelect').addEventListener('change', (e) => {
         localStorage.setItem(KEY_PAIR, e.target.value);
         document.getElementById('heroPair').textContent = e.target.value;
+        drawCandlesChart(latestCandles, e.target.value, document.getElementById('tfSelect').value);
     });
     document.getElementById('tfSelect').addEventListener('change', (e) => {
         localStorage.setItem(KEY_TF, e.target.value);
         document.getElementById('heroTf').textContent = e.target.value;
         startClock();
+        drawCandlesChart(latestCandles, document.getElementById('pairSelect').value, e.target.value);
     });
     document.getElementById('precisionSelect').addEventListener('change', (e) => {
         localStorage.setItem(KEY_PREC, e.target.value);
@@ -473,7 +669,7 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btnAnalyze').addEventListener('click', analyzeNow);
     document.getElementById('btnResetStats').addEventListener('click', () => {
         saveTrades([]);
-        renderHistory();
+        renderStatsAndHistory();
     });
 
     document.getElementById('btnAuto').addEventListener('click', (e) => {

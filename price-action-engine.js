@@ -13,6 +13,7 @@
         if (!Array.isArray(candles)) return [];
         return candles
             .map(c => ({
+                time: c.time || c.datetime || '',
                 open: num(c.open ?? c.o),
                 high: num(c.high ?? c.h),
                 low: num(c.low ?? c.l),

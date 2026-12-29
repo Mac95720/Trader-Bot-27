@@ -1,4 +1,4 @@
-const CACHE_NAME = 'trader-bot-27-pro-v1.3.0';
+const CACHE_NAME = 'trader-bot-27-pro-v1.4.0';
 const ASSETS = [
   './',
   './index.html',
