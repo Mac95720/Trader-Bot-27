@@ -6,7 +6,8 @@ const KEY_PARAMS = 'bt27_params_v1';
 const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
 const KEY_SNAP = 'bt27_last_snap_v1';
-const APP_VERSION = 'v1.6.2';
+const KEY_ENGINE_MODE = 'bt27_engine_mode_v1';
+const APP_VERSION = 'v1.6.3';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -60,18 +61,66 @@ function saveKey(val) {
     } catch (e) {}
 }
 
+function loadEngineMode() {
+    try {
+        const m = localStorage.getItem(KEY_ENGINE_MODE);
+        return (m === 'adaptive' || m === 'original') ? m : null;
+    } catch (e) { return null; }
+}
+
+function saveEngineMode(mode) {
+    try {
+        if (mode === 'adaptive' || mode === 'original') {
+            localStorage.setItem(KEY_ENGINE_MODE, mode);
+        }
+    } catch (e) {}
+}
+
 function loadParams() {
     try {
         const raw = localStorage.getItem(KEY_PARAMS);
-        if (!raw) return { ...DEFAULT_PARAMS };
-        return { ...DEFAULT_PARAMS, ...JSON.parse(raw) };
+        const parsed = raw ? JSON.parse(raw) : {};
+        const explicitMode = loadEngineMode();
+        const merged = { ...DEFAULT_PARAMS, ...parsed };
+        if (explicitMode) merged.engineMode = explicitMode;
+        return merged;
     } catch (e) {
         return { ...DEFAULT_PARAMS };
     }
 }
 
 function saveParams(p) {
-    try { localStorage.setItem(KEY_PARAMS, JSON.stringify(p)); } catch (e) {}
+    try {
+        const mode = (p && (p.engineMode === 'adaptive' || p.engineMode === 'original'))
+            ? p.engineMode
+            : DEFAULT_PARAMS.engineMode;
+        const clean = { ...DEFAULT_PARAMS, ...p, engineMode: mode };
+        localStorage.setItem(KEY_PARAMS, JSON.stringify(clean));
+        saveEngineMode(mode);
+    } catch (e) {}
+}
+
+function resetAnalysesForModeSwitch(newMode) {
+    try {
+        localStorage.removeItem(KEY_TRADES);
+        localStorage.removeItem(KEY_SNAP);
+    } catch (e) {}
+    latestCandles = [];
+    scannerState.mode = 'wait';
+    scannerState.confidence = 0;
+    renderStatsAndHistory();
+    drawCandlesChart([], document.getElementById('pairSelect')?.value || 'EUR/USD', document.getElementById('tfSelect')?.value || '5min');
+    renderHeroHistoricalContext([], 'ESPERAR');
+    const hero = document.getElementById('signalHero');
+    if (hero) hero.className = 'signal-hero state-wait';
+    const act = document.getElementById('heroAction');
+    if (act) act.textContent = 'ESPERAR';
+    const sc = document.getElementById('heroScore');
+    if (sc) sc.textContent = '0';
+    const bar = document.getElementById('heroBar');
+    if (bar) bar.style.width = '0%';
+    const det = document.getElementById('heroDetail');
+    if (det) det.textContent = `Modo ${newMode === 'adaptive' ? 'Adaptativo' : 'Original blindado'} activo • Análisis reiniciados.`;
 }
 
 function loadLocks() {
@@ -622,26 +671,26 @@ async function analyzeNow() {
         if (rsiVal <= params.rsiOversold) score += params.rsiWeight;
         else if (rsiVal >= params.rsiOverbought) score -= params.rsiWeight;
 
-        let threshold = PRECISION_THRESHOLDS[prec] || 38;
+        const baseThreshold = PRECISION_THRESHOLDS[prec] || 38;
+        let threshold = baseThreshold;
+        let modeTag = 'Blindado';
         let adaptiveInfo = '';
         if (params.engineMode === 'adaptive') {
-            const ad = computeAdaptiveThreshold(threshold, candles, params.streakBonus);
+            const ad = computeAdaptiveThreshold(baseThreshold, candles, params.streakBonus);
             threshold = ad.threshold;
             score += ad.bonus;
+            modeTag = 'Adaptativo';
             adaptiveInfo = ` • Adapt(${ad.reason})`;
         }
         const ratio = Math.abs(score) / Math.max(1, threshold);
         const confidence = Math.min(98, Math.max(5, Math.round(Math.min(1.5, ratio) * 65)));
 
         let signal = 'ESPERAR';
-        let note = adaptiveInfo;
+        let note = ` [${modeTag}]${adaptiveInfo}`;
         if (score >= threshold) {
             signal = 'COMPRA';
         } else if (score <= -threshold) {
             signal = 'VENTA';
-        } else if (ratio >= 0.8 && Math.abs(score) >= 14) {
-            signal = score > 0 ? 'COMPRA' : 'VENTA';
-            note = ` (aprox. umbral)${adaptiveInfo}`;
         }
 
         scannerState.mode = signal === 'COMPRA' ? 'buy' : (signal === 'VENTA' ? 'sell' : 'wait');
@@ -922,8 +971,22 @@ window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('stRsiLabel').textContent = `RSI (${p.rsiPeriod})`;
     });
 
+    document.getElementById('engineModeSelect').addEventListener('change', (e) => {
+        const prevMode = loadParams().engineMode;
+        const nextMode = e.target.value === 'adaptive' ? 'adaptive' : 'original';
+        const p = loadParams();
+        p.engineMode = nextMode;
+        saveParams(p);
+        if (prevMode !== nextMode) {
+            resetAnalysesForModeSwitch(nextMode);
+            renderBanner('paramsBanner', `Modo cambiado a ${nextMode === 'adaptive' ? 'Adaptativo' : 'Original blindado'} y análisis reiniciados.`, 'ok');
+        }
+    });
+
     document.getElementById('btnSaveParams').addEventListener('click', () => {
         const current = loadParams();
+        const nextMode = document.getElementById('engineModeSelect').value === 'adaptive' ? 'adaptive' : 'original';
+        const modeChanged = current.engineMode !== nextMode;
         const next = {
             ...current,
             rsiPeriod: Math.max(2, Math.min(50, parseInt(document.getElementById('rsiPeriodSelect').value, 10) || 14)),
@@ -931,14 +994,17 @@ window.addEventListener('DOMContentLoaded', () => {
             rsiOverbought: Math.max(55, Math.min(95, parseInt(document.getElementById('rsiOverboughtInput').value, 10) || 70)),
             candlesCount: Math.max(25, Math.min(200, parseInt(document.getElementById('candlesCountInput').value, 10) || 60)),
             rsiWeight: Math.max(0, Math.min(60, parseInt(document.getElementById('rsiWeightInput').value, 10) || 26)),
-            engineMode: document.getElementById('engineModeSelect').value || 'original',
+            engineMode: nextMode,
             streakBonus: Math.max(0, Math.min(20, parseInt(document.getElementById('streakBonusInput').value, 10) ?? 6)),
             autoIntervalMode: document.getElementById('autoIntervalSelect').value || 'candle_close'
         };
         saveParams(next);
+        if (modeChanged) {
+            resetAnalysesForModeSwitch(nextMode);
+        }
         syncParamsToUI();
         restartAutoTimer();
-        renderBanner('paramsBanner', `Guardado: RSI(${next.rsiPeriod}) ${next.rsiOversold}/${next.rsiOverbought}, peso ${next.rsiWeight}, disparo: ${next.autoIntervalMode}.`, 'ok');
+        renderBanner('paramsBanner', `Guardado (${nextMode === 'adaptive' ? 'Adaptativo' : 'Original blindado'}): RSI(${next.rsiPeriod}) ${next.rsiOversold}/${next.rsiOverbought}, peso ${next.rsiWeight}${modeChanged ? ' • análisis reiniciados' : ''}.`, 'ok');
     });
 
     document.getElementById('btnResetParams').addEventListener('click', () => {
