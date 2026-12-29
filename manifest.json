@@ -1,7 +1,7 @@
 {
-  "name": "Bot Trading 27 Pro v9.4 PRO",
-  "short_name": "FXPulse",
-  "description": "Analizador multi-activo (Forex, Cripto, Metales, Índices) con auto-evaluación T -> T+1.",
+  "name": "Trader Bot 27 Pro v1.1.0",
+  "short_name": "TB27 Pro",
+  "description": "Analizador multi-activo con RSI 5/14, alertas de cierre apalancado, Telegram y puente local para IQ Option.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b0816",

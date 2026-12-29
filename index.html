@@ -7,330 +7,198 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Bot Trading 27 Pro • v1.0.0</title>
+    <title>Trader Bot 27 Pro • v1.1.0</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=1.0.0">
+    <link rel="stylesheet" href="styles.css?v=1.1.0">
 </head>
 <body>
-
 <div class="app-shell">
-        <!-- BARRA SUPERIOR COMPACTA -->
-        <header class="topbar">
-            <div class="brand">
-                <div class="pulse-ring" id="statusRing">
-                    <span class="pulse-dot" id="statusDot"></span>
-                </div>
-                <div>
-                    <div class="brand-title">Bot Trading 27 Pro <span class="badge-v6">v1.0.0</span></div>
-                    <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
-                </div>
+    <header class="topbar">
+        <div class="brand">
+            <div class="pulse-ring" id="statusRing"><span class="pulse-dot" id="statusDot"></span></div>
+            <div>
+                <div class="brand-title">Trader Bot 27 Pro <span class="badge-v6">v1.1.0</span></div>
+                <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
             </div>
-            <div class="timer-pill" id="candleTimer">--:--</div>
-        </header>
+        </div>
+        <div class="timer-pill" id="candleTimer">--:--</div>
+    </header>
 
-        <!-- PANEL DE CONEXIÓN / API KEY -->
-        
+    <main class="signal-hero state-idle" id="signalHero">
+        <div class="hero-meta">
+            <span id="heroPair">EUR/USD</span><span class="dot-sep">•</span>
+            <span id="heroTf">5min</span><span class="dot-sep">•</span>
+            <span id="heroPrice">-.-----</span>
+        </div>
+        <div class="hero-action" id="heroAction">ESPERAR</div>
+        <div class="hero-detail" id="heroDetail">Toca "Analizar vela actual" para obtener la señal</div>
+        <div class="meter-wrap">
+            <div class="meter-head"><span>Confluencia</span><span id="heroScore">0%</span></div>
+            <div class="meter-track"><div class="meter-fill" id="heroBar" style="width: 0%;"></div></div>
+        </div>
+    </main>
 
-        <!-- PANTALLA PRINCIPAL DE SEÑAL (SIEMPRE VISIBLE SIN SCROLL) -->
-        <main class="signal-hero state-idle" id="signalHero">
-            <div class="hero-meta">
-                <span id="heroPair">EUR/USD</span>
-                <span class="dot-sep">•</span>
-                <span id="heroTf">5min</span>
-                <span class="dot-sep">•</span>
-                <span id="heroPrice">-.-----</span>
-            </div>
-
-            <div class="hero-action" id="heroAction">ESPERAR</div>
-            <div class="hero-detail" id="heroDetail">Toca "Analizar vela actual" para obtener la señal</div>
-            <div class="spectrum-inline-wrap" id="spectrumSection">
-                <canvas id="spectrum" width="600" height="44" aria-label="Analizador dinámico"></canvas>
-            </div>
-
-            <div class="meter-wrap">
-                <div class="meter-head">
-                    <span>Confluencia Institucional</span>
-                    <span id="heroScore">0%</span>
-                </div>
-                <div class="meter-track">
-                    <div class="meter-fill" id="heroBar" style="width: 0%;"></div>
-                </div>
-            </div>
-
-            <div class="pre-signal-bar pre-signal-hero-bottom" id="preSignalBar" title="Análisis histórico T+1 (auto-actualizable cada 15s, sincronizado al reloj)">
-                <span class="pre-dot" id="preDot"></span>
-                <span id="preSignalText">Histórico T+1: —</span>
-                <span class="pre-auto-tag">auto 15s</span>
-            </div>
-        </main>
-
-        <!-- CONTROLES RÁPIDOS (JUSTO DEBAJO DE LA SEÑAL) -->
-        <section class="panel controls-panel">
-            <div class="select-grid">
-                <div class="field">
-                    <div class="field-label-row"><label for="pairSelect">Activo</label><span id="pairMarketStatus" class="pair-status-badge">--</span></div>
-                                        <select id="pairSelect">
-                        <optgroup label="Forex">
-                            <option value="EUR/USD">EUR/USD</option>
-                            <option value="USD/AUD">USD/AUD</option>
-                            <option value="AUD/USD">AUD/USD</option>
-                            <option value="GBP/USD">GBP/USD</option>
-                            <option value="USD/JPY">USD/JPY</option>
-                            <option value="USD/CAD">USD/CAD</option>
-                            <option value="USD/CHF">USD/CHF</option>
-                            <option value="NZD/USD">NZD/USD</option>
-                            <option value="EUR/JPY">EUR/JPY</option>
-                            <option value="GBP/JPY">GBP/JPY</option>
-                            <option value="EUR/GBP">EUR/GBP</option>
-                            <option value="USD/CLP">USD/CLP</option>
-                            <option value="USD/MXN">USD/MXN</option>
-                        </optgroup>
-                        <optgroup label="Metales y Materias Primas">
-                            <option value="XAU/USD">XAU/USD (Oro)</option>
-                            <option value="XAG/USD">XAG/USD (Plata)</option>
-                            <option value="WTI/USD">WTI/USD (Petróleo WTI)</option>
-                            <option value="BRENT/USD">BRENT/USD (Petróleo Brent)</option>
-                            <option value="NG/USD">NG/USD (Gas Natural)</option>
-                            <option value="HG/USD">HG/USD (Cobre)</option>
-                            <option value="XPT/USD">XPT/USD (Platino)</option>
-                        </optgroup>
-                        <optgroup label="Empresas (Acciones EE.UU.)">
-                            <option value="AAPL">AAPL (Apple)</option>
-                            <option value="MSFT">MSFT (Microsoft)</option>
-                            <option value="NVDA">NVDA (Nvidia)</option>
-                            <option value="TSLA">TSLA (Tesla)</option>
-                            <option value="AMZN">AMZN (Amazon)</option>
-                            <option value="GOOGL">GOOGL (Alphabet)</option>
-                            <option value="META">META (Meta)</option>
-                        </optgroup>
-                        <optgroup label="Cripto (24/7)">
-                            <option value="BTC/USD">BTC/USD (Bitcoin)</option>
-                            <option value="ETH/USD">ETH/USD (Ethereum)</option>
-                            <option value="SOL/USD">SOL/USD (Solana)</option>
-                            <option value="XRP/USD">XRP/USD (Ripple)</option>
-                        </optgroup>
-                        <optgroup label="Índices">
-                            <option value="SPX">SPX (S&amp;P 500)</option>
-                            <option value="NDX">NDX (Nasdaq 100)</option>
-                        </optgroup>
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="tfSelect">Temporalidad</label>
-                    <select id="tfSelect">
-                        <option value="1min">1 min</option>
-                        <option value="5min" selected>5 min</option>
-                        <option value="15min">15 min</option>
-                        <option value="30min">30 min</option>
-                        <option value="45min">45 min</option>
-                        <option value="1h">1 hora</option>
-                        <option value="2h">2 horas</option>
-                        <option value="4h">4 horas</option>
-                        <option value="8h">8 horas</option>
-                        <option value="1day">1 día</option>
-                        <option value="1week">1 semana</option>
-                        <option value="1month">1 mes</option>
-                    </select>
-                </div>
-            </div>
-
-            
-            <div class="field" style="margin-bottom: 10px;">
-                <label for="precisionSelect">Precisión / Sensibilidad del Análisis</label>
-                <select id="precisionSelect">
-                    <option value="rapido">Rápido / Simple (más señales, umbral 15 — mayor riesgo)</option>
-                    <option value="balanceado">Balanceado (umbral 26 — riesgo moderado)</option>
-                    <option value="pro" selected>Pro / Estricto (umbral 38 — más filtro)</option>
-                    <option value="quirurgico">Quirúrgico (umbral 52 — máxima exigencia)</option>
+    <section class="panel controls-panel">
+        <div class="select-grid">
+            <div class="field">
+                <label for="pairSelect">Activo</label>
+                <select id="pairSelect">
+                    <option value="EUR/USD">EUR/USD</option>
+                    <option value="GBP/USD">GBP/USD</option>
+                    <option value="USD/JPY">USD/JPY</option>
+                    <option value="USD/CLP">USD/CLP</option>
+                    <option value="USD/MXN">USD/MXN</option>
+                    <option value="XAU/USD">XAU/USD (Oro)</option>
+                    <option value="BTC/USD">BTC/USD (Bitcoin)</option>
+                    <option value="ETH/USD">ETH/USD (Ethereum)</option>
                 </select>
             </div>
-
-            <div class="analyze-action-row">
-                <button type="button" id="btnAnalyze" class="btn-primary">
-                    <span class="btn-spinner" id="btnSpinner"></span>
-                    <span id="btnAnalyzeText">Analizar vela actual</span>
-                </button>
-                <button type="button" id="btnPanicReset" class="btn-panic-reset" title="Forzar desbloqueo de Auto y botón manual" aria-label="Resetear botón y modo auto">
-                    ↺ Reset
-                </button>
+            <div class="field">
+                <label for="tfSelect">Temporalidad</label>
+                <select id="tfSelect">
+                    <option value="1min">1 min</option>
+                    <option value="5min" selected>5 min</option>
+                    <option value="15min">15 min</option>
+                    <option value="1h">1 hora</option>
+                </select>
             </div>
-
-            <div class="sub-actions">
-                <button type="button" id="btnAuto" class="btn-ghost">Auto cierre vela (1m): OFF</button>
-                <span class="last-update" id="lastUpdate">Sin lecturas</span>
+        </div>
+        <div class="select-grid">
+            <div class="field">
+                <label for="precisionSelect">Precisión</label>
+                <select id="precisionSelect">
+                    <option value="rapido">Rápido (umbral 15)</option>
+                    <option value="balanceado">Balanceado (umbral 26)</option>
+                    <option value="pro" selected>Pro (umbral 38)</option>
+                    <option value="quirurgico">Quirúrgico (umbral 52)</option>
+                </select>
             </div>
-        </section>
-
-        <!-- AVISO DE MERCADO CERRADO / SOLO OTC (DEBAJO DEL CONTADOR, EN ROJO) -->
-        <section class="market-alert market-closed" id="marketAlert" hidden>
-            <div class="alert-title" id="marketAlertTitle">⛔ ACTIVO REAL CERRADO — SOLO OTC DEL BRÓKER</div>
-            <div class="alert-sub" id="marketAlertSub">
-                El mercado real de este activo está cerrado. En este horario solo opera el <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
+            <div class="field">
+                <label for="rsiPeriodSelect">Período RSI</label>
+                <select id="rsiPeriodSelect">
+                    <option value="14" selected>RSI 14 (30/70)</option>
+                    <option value="5">RSI 5 (20/80)</option>
+                </select>
             </div>
-        </section>
+        </div>
+        <div class="analyze-action-row">
+            <button type="button" id="btnAnalyze" class="btn-primary">
+                <span id="btnAnalyzeText">Analizar vela actual</span>
+            </button>
+            <button type="button" id="btnAuto" class="btn-ghost">Auto: OFF</button>
+        </div>
+    </section>
 
-        <!-- ESTADÍSTICAS DE ACIERTOS Y FALLOS (AUTO-EVALUACIÓN EN VIVO) -->
-        <section class="panel stats-track-panel">
-            <div class="panel-head">
-                <span>🎯 Rendimiento de Señales (Auto-Evaluación)</span>
-                <button type="button" id="btnResetStats" class="btn-mini-reset">Reiniciar</button>
-            </div>
-            <div class="perf-grid perf-grid-4">
-                <div class="perf-tile win">
-                    <span class="pf-label">Aciertos</span>
-                    <span class="pf-val" id="pfWins">0</span>
-                    <span class="pf-pct" id="pfWinPct">0.0%</span>
+    <section class="panel stats-panel">
+        <div class="stat-tile"><span class="st-label" id="stRsiLabel">RSI (14)</span><span class="st-val" id="stRsi">--</span></div>
+        <div class="stat-tile"><span class="st-label">Patrón / Acción del Precio</span><span class="st-val" id="stPa">--</span></div>
+    </section>
+
+    <details class="api-details">
+        <summary class="api-summary">⚡ Posición Apalancada (Solo Aviso de Cierre)</summary>
+        <section class="panel api-panel" id="levPanel">
+            <div class="select-grid">
+                <div class="field">
+                    <label for="levSideSelect">Lado</label>
+                    <select id="levSideSelect">
+                        <option value="LONG">LONG (Compra)</option>
+                        <option value="SHORT">SHORT (Venta)</option>
+                    </select>
                 </div>
-                <div class="perf-tile loss">
-                    <span class="pf-label">Fallos</span>
-                    <span class="pf-val" id="pfLosses">0</span>
-                    <span class="pf-pct" id="pfLossPct">0.0%</span>
-                </div>
-                <div class="perf-tile doji">
-                    <span class="pf-label">Doji / Empate</span>
-                    <span class="pf-val" id="pfDojis">0</span>
-                    <span class="pf-pct" id="pfDojiPct">0.0%</span>
-                </div>
-                <div class="perf-tile pend">
-                    <span class="pf-label">Pendientes</span>
-                    <span class="pf-val" id="pfPending">0</span>
-                    <span class="pf-pct" id="pfTotal">Total: 0</span>
-                </div>
-            </div>
-            <div class="winrate-track">
-                <div class="winrate-fill" id="winrateBar" style="width: 0%;"></div>
-            </div>
-            
-
-
-            <div class="perf-note" id="perfNote">
-                Cada señal usa como referencia el <strong>cierre de la vela previa (T)</strong> o el último cierre real disponible, y se evalúa al cerrar la siguiente vela (<strong>T+1</strong>). Los empates (<strong>Doji</strong>) se cuentan aparte y no se marcan como fallo. En fin de semana se marcan como <strong>[OTC/CERRADO]</strong> y no contaminan el winrate real.
-            </div>
-        </section>
-
-        
-
-        <!-- GRÁFICO DE VELAS -->
-        <section class="panel chart-panel">
-            <div class="panel-head">
-                <span>Últimas 28 velas</span>
-                <span class="legend">
-                    <i class="l-ema9"></i> EMA 9
-                    <i class="l-ema21"></i> EMA 21
-                </span>
-            </div>
-            <div class="chart-stage">
-                <canvas id="candleCanvas" width="640" height="210"></canvas>
-                <div class="chart-empty" id="chartEmpty">
-                    Conecta tu API Key de Twelve Data para ver las velas reales.
+                <div class="field">
+                    <label for="levMultInput">Apalancamiento (x)</label>
+                    <select id="levMultSelect">
+                        <option value="1">1x</option>
+                        <option value="2">2x</option>
+                        <option value="5">5x</option>
+                        <option value="10" selected>10x</option>
+                        <option value="20">20x</option>
+                        <option value="50">50x</option>
+                        <option value="100">100x</option>
+                    </select>
                 </div>
             </div>
+            <div class="select-grid">
+                <div class="field">
+                    <label for="levEntryInput">Precio entrada</label>
+                    <input type="number" id="levEntryInput" class="api-input" step="any" placeholder="Ej. 1.08500">
+                </div>
+                <div class="field">
+                    <label for="levTpInput">TP % (margen)</label>
+                    <input type="number" id="levTpInput" class="api-input" min="1" step="0.5" value="15">
+                </div>
+            </div>
+            <div class="select-grid">
+                <div class="field">
+                    <label for="levSlInput">SL % (margen)</label>
+                    <input type="number" id="levSlInput" class="api-input" min="1" step="0.5" value="10">
+                </div>
+                <div class="field" style="display:flex;align-items:flex-end;gap:6px;">
+                    <button type="button" id="btnSaveLevPos" class="btn-connect" style="flex:1;">Guardar</button>
+                    <button type="button" id="btnClearLevPos" class="btn-ghost">Limpiar</button>
+                </div>
+            </div>
+            <div class="webhook-sub-row">
+                <button type="button" id="btnTestCloseTone" class="btn-ghost">🔊 Probar tono cierre</button>
+                <span class="brand-sub" id="levHashInfo">Hash: —</span>
+            </div>
+            <div class="conn-banner" id="levStatusBanner">Sin posición activa.</div>
+
+            <div class="select-grid" style="margin-top:10px;">
+                <div class="field">
+                    <label for="tgTokenInput">Telegram Bot Token (opcional)</label>
+                    <input type="password" id="tgTokenInput" class="api-input" placeholder="123456:ABC..." autocomplete="off">
+                </div>
+                <div class="field">
+                    <label for="tgChatInput">Telegram Chat ID</label>
+                    <input type="text" id="tgChatInput" class="api-input" placeholder="Ej. 987654321" autocomplete="off">
+                </div>
+            </div>
+            <button type="button" id="btnSaveTg" class="btn-ghost" style="width:100%;">Guardar Telegram</button>
         </section>
+    </details>
 
-        <!-- INDICADORES -->
-        <section class="panel stats-panel">
-            <div class="stat-tile">
-                <span class="st-label">Tendencia (EMA 9/21/50)</span>
-                <span class="st-val" id="stTrend">--</span>
-            </div>
-            <div class="stat-tile">
-                <span class="st-label">ADX (14) Fuerza</span>
-                <span class="st-val" id="stAdx">--</span>
-            </div>
-            <div class="stat-tile">
-                <span class="st-label">RSI (14)</span>
-                <span class="st-val" id="stRsi">--</span>
-            </div>
-            <div class="stat-tile">
-                <span class="st-label">Estocástico (14,3)</span>
-                <span class="st-val" id="stStoch">--</span>
-            </div>
-            <div class="stat-tile">
-                <span class="st-label">MACD Hist</span>
-                <span class="st-val" id="stMacd">--</span>
-            </div>
-            <div class="stat-tile">
-                <span class="st-label">Bollinger %B</span>
-                <span class="st-val" id="stBb">--</span>
-            </div>
-        </section>
-
-        <!-- RAZÓN DE LA SEÑAL -->
-        <section class="panel log-panel">
-            <div class="log-title" style="display:flex;justify-content:space-between;align-items:center;"><span>Lectura técnica profesional</span><button type="button" id="btnTestSound" class="btn-mini-reset">🔊 Probar audio</button></div>
-            <ul class="reason-list" id="reasonList">
-                <li>Esperando conexión con Twelve Data.</li>
-            </ul>
-        </section>
-
-        <!-- HISTORIAL DE SEÑALES EVALUADAS -->
-        <section class="panel history-panel">
-            <div class="panel-head">
-                <span>Últimas señales evaluadas (T → T+1)</span>
-                <span class="hist-sub" id="histCount">0 registros</span>
-            </div>
-            <div class="hist-list" id="histList">
-                <div class="hist-empty">Aún no hay operaciones registradas.</div>
-            </div>
-        </section>
-
-        <!-- INSTALAR APP EN ANDROID (AL FINAL) -->
-        
-        
-
-<details class="api-details">
-<summary class="api-summary">🔑 API Key de Twelve Data (configuración inicial)</summary>
-<section class="panel api-panel" id="apiPanel">
+    <details class="api-details">
+        <summary class="api-summary">🔌 Puente Local PC (Webhook IQ Option)</summary>
+        <section class="panel api-panel" id="webhookPanel">
             <div class="api-row">
-                <input
-                    type="password"
-                    id="apiKeyInput"
-                    class="api-input"
-                    placeholder="Pega tu API Key de Twelve Data"
-                    autocomplete="off"
-                    spellcheck="false"
-                >
-                <button type="button" id="btnToggleKey" class="icon-btn" aria-label="Mostrar clave">👁</button>
+                <input type="url" id="webhookUrlInput" class="api-input" placeholder="http://127.0.0.1:8727/webhook/bt27" autocomplete="off">
+                <input type="password" id="webhookSecretInput" class="api-input" style="max-width: 135px;" placeholder="Token local" autocomplete="off">
+            </div>
+            <div class="webhook-sub-row">
+                <label class="webhook-check"><input type="checkbox" id="webhookEnabledCheck"> Activar envío</label>
+                <label class="webhook-stake">Monto: <input type="number" id="webhookStakeInput" min="1" step="0.5" value="1"></label>
+                <button type="button" id="btnSaveWebhook" class="btn-connect">Guardar</button>
+                <button type="button" id="btnTestWebhook" class="btn-ghost">Probar</button>
+            </div>
+            <div class="conn-banner" id="webhookStatusBanner">Desactivado • Puente local 127.0.0.1:8727</div>
+        </section>
+    </details>
+
+    <details class="api-details">
+        <summary class="api-summary">🔑 API Key de Twelve Data</summary>
+        <section class="panel api-panel" id="apiPanel">
+            <div class="api-row">
+                <input type="password" id="apiKeyInput" class="api-input" placeholder="Pega tu API Key de Twelve Data" autocomplete="off">
                 <button type="button" id="btnConnect" class="btn-connect">Conectar</button>
             </div>
-            <div class="conn-banner" id="connBanner">
-                Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>.
-            </div>
+            <div class="conn-banner" id="connBanner">Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>.</div>
         </section>
-</details>
+    </details>
 
-        <section class="panel install-panel" id="installPanel">
-            <div class="install-head">
-                <span class="install-title">📲 Instalar en tu Android</span>
-                <span class="install-sub" id="installStatus">Úsala como app en pantalla completa</span>
-            </div>
-            <div class="install-actions">
-                <button type="button" id="btnInstallApp" class="btn-install">Instalar App</button>
-                <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
-            </div>
-            <div class="version-check-row">
-                <span id="versionStatusText" class="version-status-text">Versión instalada: v1.0.0</span>
-                <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
-            </div>
-            <div class="uninstall-tip" id="uninstallTip" hidden>
-                Por seguridad, Android no permite que una web se desinstale sola. Para quitarla: <strong>mantén presionado el ícono</strong> en tu pantalla de inicio → <strong>Desinstalar</strong> (o quítala desde <strong>Ajustes &gt; Apps</strong>). Si quieres limpiar el caché y recargar, usa el botón de abajo.
-                <div style="margin-top:8px;">
-                    <button type="button" id="btnPurgeCache" class="btn-check-update">🧹 Limpiar caché y recargar</button>
-                </div>
-            </div>
-            <div class="install-tip" id="installTip" hidden>
-                Si no aparece el cuadro automático, toca el menú <strong>⋮</strong> de Chrome (arriba a la derecha) y elige <strong>Instalar app</strong> o <strong>Agregar a pantalla principal</strong>.
-            </div>
-        </section>
-    </div>
+    <section class="panel history-panel">
+        <div class="panel-head"><span>Últimas señales</span><span id="histCount">0 registros</span><button type="button" id="btnResetStats" class="btn-mini-reset">Limpiar</button></div>
+        <div class="hist-list" id="histList"><div class="brand-sub">Sin operaciones registradas.</div></div>
+    </section>
 
-    <script src="price-action-engine.js?v=1.0.0"></script>
-    <script src="app.js?v=1.0.0"></script>
-        <footer class="app-credits" id="appCredits">
-            <div><strong>Bot Trading 27 Pro v1.0.0</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
-            <div>Base v9.6.7 • Nueva identidad visual Bot Trading 27 Pro • Cola webhook lista para puente PC</div>
-        </footer>
+    <footer class="app-credits">
+        <strong>Trader Bot 27 Pro v1.1.0</strong> • Marco Carvacho E.<br>
+        Claves aisladas <code>bt27_*</code> • RSI 5/14 • Aviso apalancamiento + Telegram + Puente PC
+    </footer>
+</div>
+<script src="price-action-engine.js?v=1.1.0"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>
