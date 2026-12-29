@@ -6,7 +6,7 @@ const KEY_PARAMS = 'bt27_params_v1';
 const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
 const KEY_SNAP = 'bt27_last_snap_v1';
-const APP_VERSION = 'v1.6.1';
+const APP_VERSION = 'v1.6.2';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -647,12 +647,14 @@ async function analyzeNow() {
         scannerState.mode = signal === 'COMPRA' ? 'buy' : (signal === 'VENTA' ? 'sell' : 'wait');
         scannerState.confidence = confidence;
 
+        const scoreLabel = `${score >= 0 ? '+' : ''}${score} / ${threshold}`;
+        const barPct = Math.min(100, Math.max(4, Math.round(Math.min(1.5, ratio) * 67)));
         const hero = document.getElementById('signalHero');
         hero.className = 'signal-hero ' + (signal === 'COMPRA' ? 'state-buy' : (signal === 'VENTA' ? 'state-sell' : 'state-wait'));
         document.getElementById('heroAction').textContent = signal;
         document.getElementById('heroPrice').textContent = formattedPrice;
-        document.getElementById('heroScore').textContent = `${confidence}%`;
-        document.getElementById('heroBar').style.width = `${confidence}%`;
+        document.getElementById('heroScore').textContent = scoreLabel;
+        document.getElementById('heroBar').style.width = `${barPct}%`;
         document.getElementById('heroDetail').textContent = `Score ${score >= 0 ? '+' : ''}${score} (umbral ${threshold}) • RSI(${params.rsiPeriod}) ${rsiVal.toFixed(1)}${note}`;
         document.getElementById('stRsi').textContent = rsiVal.toFixed(1);
         document.getElementById('stPa').textContent = pa.summary;
@@ -662,7 +664,7 @@ async function analyzeNow() {
         renderBanner('connBanner', `✅ Última lectura OK (${last.time} UTC).`, 'ok');
         saveLastSnap({
             pair, tf, price: formattedPrice, time: last.time,
-            signal, conf: confidence,
+            signal, conf: confidence, scoreLabel, barPct,
             scoreText: `Score ${score >= 0 ? '+' : ''}${score} (umbral ${threshold}) • RSI(${params.rsiPeriod}) ${rsiVal.toFixed(1)}${note}`,
             rsiText: rsiVal.toFixed(1),
             paText: pa.summary,
@@ -877,8 +879,8 @@ window.addEventListener('DOMContentLoaded', () => {
             document.getElementById('heroTf').textContent = snap.tf || curTf;
             document.getElementById('heroPrice').textContent = snap.price || '-.-----';
             document.getElementById('heroAction').textContent = snap.signal || 'ESPERAR';
-            document.getElementById('heroScore').textContent = `${snap.conf || 0}%`;
-            document.getElementById('heroBar').style.width = `${snap.conf || 0}%`;
+            document.getElementById('heroScore').textContent = snap.scoreLabel || `${snap.conf || 0}%`;
+            document.getElementById('heroBar').style.width = `${snap.barPct ?? (snap.conf || 0)}%`;
             if (snap.scoreText) document.getElementById('heroDetail').textContent = snap.scoreText;
             if (snap.rsiText) document.getElementById('stRsi').textContent = snap.rsiText;
             if (snap.paText) document.getElementById('stPa').textContent = snap.paText;
