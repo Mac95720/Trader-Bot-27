@@ -7,7 +7,7 @@ const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
 const KEY_SNAP = 'bt27_last_snap_v1';
 const KEY_ENGINE_MODE = 'bt27_engine_mode_v1';
-const APP_VERSION = 'v1.6.3';
+const APP_VERSION = 'v1.6.5';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -34,6 +34,9 @@ let autoTimer = null;
 let autoTimeout = null;
 let autoActive = false;
 let clockTimer = null;
+let contextTimer = null;
+let liveChartTimer = null;
+let liveTickOffset = 0;
 let isAnalyzing = false;
 let deferredInstallPrompt = null;
 
@@ -510,7 +513,19 @@ function drawCandlesChart(candles, pair, tf) {
         return;
     }
 
-    const view = candles.slice(-36);
+    const baseView = candles.slice(-36);
+    const view = baseView.map((c, idx) => {
+        if (idx !== baseView.length - 1 || liveTickOffset === 0) return c;
+        const spanLocal = Math.max(1e-9, c.high - c.low);
+        const delta = spanLocal * liveTickOffset;
+        const nextClose = Math.max(1e-9, c.close + delta);
+        return {
+            ...c,
+            close: nextClose,
+            high: Math.max(c.high, nextClose),
+            low: Math.min(c.low, nextClose)
+        };
+    });
     let minP = Infinity, maxP = -Infinity;
     view.forEach(c => {
         if (c.low < minP) minP = c.low;
@@ -601,6 +616,7 @@ async function connectAndTestKey() {
         const pair = document.getElementById('pairSelect')?.value || 'EUR/USD';
         const tf = document.getElementById('tfSelect')?.value || '5min';
         const candles = await fetchCandles(pair, tf, 40, key);
+        liveTickOffset = 0;
         latestCandles = candles;
         drawCandlesChart(candles, pair, tf);
         renderHeroHistoricalContext(candles, 'ESPERAR');
@@ -653,6 +669,7 @@ async function analyzeNow() {
 
     try {
         const candles = await fetchCandles(pair, tf, params.candlesCount, key);
+        liveTickOffset = 0;
         latestCandles = candles;
         drawCandlesChart(candles, pair, tf);
         saveKey(key);
@@ -805,7 +822,9 @@ function restartAutoTimer() {
             const sec = tfSeconds(tf);
             const nowMs = Date.now();
             const remSec = sec - (Math.floor(nowMs / 1000) % sec);
-            const delayMs = Math.max(250, remSec * 1000 + 1500);
+            const leadMs = Math.min(2000, Math.max(500, Math.floor(sec * 1000 * 0.15)));
+            let delayMs = remSec * 1000 - leadMs;
+            if (delayMs < 250) delayMs = (sec + remSec) * 1000 - leadMs;
             autoTimeout = setTimeout(async () => {
                 if (!autoActive) return;
                 await analyzeNow();
@@ -898,6 +917,22 @@ function initPwaControls() {
 
 window.addEventListener('DOMContentLoaded', () => {
     startClock();
+    if (contextTimer) clearInterval(contextTimer);
+    contextTimer = setInterval(() => {
+        if (Array.isArray(latestCandles) && latestCandles.length >= 4) {
+            const curSig = document.getElementById('heroAction')?.textContent || 'ESPERAR';
+            renderHeroHistoricalContext(latestCandles, curSig);
+        }
+    }, 15000);
+    if (liveChartTimer) clearInterval(liveChartTimer);
+    liveChartTimer = setInterval(() => {
+        if (!Array.isArray(latestCandles) || latestCandles.length < 2) return;
+        const t = Date.now() / 1000;
+        liveTickOffset = Math.sin(t * 1.9) * 0.08 + Math.cos(t * 3.1) * 0.04;
+        const pair = document.getElementById('pairSelect')?.value || 'EUR/USD';
+        const tf = document.getElementById('tfSelect')?.value || '5min';
+        drawCandlesChart(latestCandles, pair, tf);
+    }, 1200);
     renderStatsAndHistory();
     drawCandlesChart([], 'EUR/USD', '5min');
     renderHeroHistoricalContext([], 'ESPERAR');
