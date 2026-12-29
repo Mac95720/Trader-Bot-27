@@ -1,34 +1,336 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#081321"><meta name="description" content="Trader Bot 27: análisis técnico y seguimiento automático de predicciones en demo.">
-  <title>Trader Bot 27</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css">
-  <script defer src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-  <script defer src="core.js"></script><script defer src="app.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b0816">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Bot Trading 27 Pro • v1.0.0</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="stylesheet" href="styles.css?v=1.0.0">
 </head>
 <body>
-<header class="topbar"><div class="brand"><div class="brand-mark">27</div><div><strong>TRADER BOT 27</strong><small>ANÁLISIS TÉCNICO · DEMO · MULTI-BROKER</small></div></div><div class="top-right"><span class="status-dot"></span><span id="connection">Esperando conexión</span><span id="clock">--:--:--</span></div></header>
-<main>
-  <section class="notice"><b>Modo seguro:</b> el bot analiza y registra resultados; no ejecuta órdenes. Utiliza únicamente cuentas demo y confirma manualmente cualquier operación en tu broker.</section>
-  <section class="toolbar panel">
-    <label>Divisa<select id="symbol"><option>EUR/USD</option><option>GBP/USD</option><option selected>AUD/USD</option><option>USD/JPY</option><option>USD/CHF</option><option>NZD/USD</option><option>USD/CAD</option><option>EUR/JPY</option><option>GBP/JPY</option></select></label>
-    <label>Temporalidad<select id="tf"><option value="1min" selected>1 minuto</option><option value="5min">5 minutos</option><option value="15min">15 minutos</option></select></label>
-    <label>Perfil técnico<select id="mode"><option value="balanced" selected>Equilibrado</option><option value="strict">Selectivo</option><option value="trend">Tendencial</option></select></label>
-    <button id="analyze" class="primary analyze-button">ANALIZAR</button>
-  </section>
-  <section class="dashboard">
-    <div class="main-column">
-      <section class="panel chart-panel"><div class="panel-heading"><div><h2>Gráfico dinámico</h2><small>Velas japonesas · EMA 9 / 20 / 50 / 200</small></div><span class="tag" id="chart-state">Esperando datos</span></div><div id="chart" aria-label="Gráfico de velas"></div><div class="market-stats"><div><small>Precio actual</small><b id="price">—</b></div><div><small>Latencia</small><b id="latency">—</b></div><div><small>Dato recibido</small><b id="dataAge">—</b></div><div><small>Última vela</small><b id="candleTime">—</b></div></div><p class="muted tiny" id="chartNote">El gráfico se actualiza automáticamente. Este refresco no inicia análisis.</p></section>
-      <section class="panel"><div class="panel-heading"><div><h2>Lectura técnica</h2><small>Se calcula únicamente al pulsar ANALIZAR</small></div><span id="signalConfidence" class="tag">Sin análisis</span></div><div id="indicators" class="indicator-grid"><div><small>EMA 9 / 20</small><b>—</b></div><div><small>EMA 50 / 200</small><b>—</b></div><div><small>RSI 14</small><b>—</b></div><div><small>MACD</small><b>—</b></div><div><small>ADX / DI</small><b>—</b></div><div><small>ATR 14</small><b>—</b></div><div><small>Bollinger</small><b>—</b></div><div><small>Tendencia</small><b>—</b></div></div></section>
+
+<div class="app-shell">
+        <!-- BARRA SUPERIOR COMPACTA -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="pulse-ring" id="statusRing">
+                    <span class="pulse-dot" id="statusDot"></span>
+                </div>
+                <div>
+                    <div class="brand-title">Bot Trading 27 Pro <span class="badge-v6">v1.0.0</span></div>
+                    <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
+                </div>
+            </div>
+            <div class="timer-pill" id="candleTimer">--:--</div>
+        </header>
+
+        <!-- PANEL DE CONEXIÓN / API KEY -->
+        
+
+        <!-- PANTALLA PRINCIPAL DE SEÑAL (SIEMPRE VISIBLE SIN SCROLL) -->
+        <main class="signal-hero state-idle" id="signalHero">
+            <div class="hero-meta">
+                <span id="heroPair">EUR/USD</span>
+                <span class="dot-sep">•</span>
+                <span id="heroTf">5min</span>
+                <span class="dot-sep">•</span>
+                <span id="heroPrice">-.-----</span>
+            </div>
+
+            <div class="hero-action" id="heroAction">ESPERAR</div>
+            <div class="hero-detail" id="heroDetail">Toca "Analizar vela actual" para obtener la señal</div>
+            <div class="spectrum-inline-wrap" id="spectrumSection">
+                <canvas id="spectrum" width="600" height="44" aria-label="Analizador dinámico"></canvas>
+            </div>
+
+            <div class="meter-wrap">
+                <div class="meter-head">
+                    <span>Confluencia Institucional</span>
+                    <span id="heroScore">0%</span>
+                </div>
+                <div class="meter-track">
+                    <div class="meter-fill" id="heroBar" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <div class="pre-signal-bar pre-signal-hero-bottom" id="preSignalBar" title="Análisis histórico T+1 (auto-actualizable cada 15s, sincronizado al reloj)">
+                <span class="pre-dot" id="preDot"></span>
+                <span id="preSignalText">Histórico T+1: —</span>
+                <span class="pre-auto-tag">auto 15s</span>
+            </div>
+        </main>
+
+        <!-- CONTROLES RÁPIDOS (JUSTO DEBAJO DE LA SEÑAL) -->
+        <section class="panel controls-panel">
+            <div class="select-grid">
+                <div class="field">
+                    <div class="field-label-row"><label for="pairSelect">Activo</label><span id="pairMarketStatus" class="pair-status-badge">--</span></div>
+                                        <select id="pairSelect">
+                        <optgroup label="Forex">
+                            <option value="EUR/USD">EUR/USD</option>
+                            <option value="USD/AUD">USD/AUD</option>
+                            <option value="AUD/USD">AUD/USD</option>
+                            <option value="GBP/USD">GBP/USD</option>
+                            <option value="USD/JPY">USD/JPY</option>
+                            <option value="USD/CAD">USD/CAD</option>
+                            <option value="USD/CHF">USD/CHF</option>
+                            <option value="NZD/USD">NZD/USD</option>
+                            <option value="EUR/JPY">EUR/JPY</option>
+                            <option value="GBP/JPY">GBP/JPY</option>
+                            <option value="EUR/GBP">EUR/GBP</option>
+                            <option value="USD/CLP">USD/CLP</option>
+                            <option value="USD/MXN">USD/MXN</option>
+                        </optgroup>
+                        <optgroup label="Metales y Materias Primas">
+                            <option value="XAU/USD">XAU/USD (Oro)</option>
+                            <option value="XAG/USD">XAG/USD (Plata)</option>
+                            <option value="WTI/USD">WTI/USD (Petróleo WTI)</option>
+                            <option value="BRENT/USD">BRENT/USD (Petróleo Brent)</option>
+                            <option value="NG/USD">NG/USD (Gas Natural)</option>
+                            <option value="HG/USD">HG/USD (Cobre)</option>
+                            <option value="XPT/USD">XPT/USD (Platino)</option>
+                        </optgroup>
+                        <optgroup label="Empresas (Acciones EE.UU.)">
+                            <option value="AAPL">AAPL (Apple)</option>
+                            <option value="MSFT">MSFT (Microsoft)</option>
+                            <option value="NVDA">NVDA (Nvidia)</option>
+                            <option value="TSLA">TSLA (Tesla)</option>
+                            <option value="AMZN">AMZN (Amazon)</option>
+                            <option value="GOOGL">GOOGL (Alphabet)</option>
+                            <option value="META">META (Meta)</option>
+                        </optgroup>
+                        <optgroup label="Cripto (24/7)">
+                            <option value="BTC/USD">BTC/USD (Bitcoin)</option>
+                            <option value="ETH/USD">ETH/USD (Ethereum)</option>
+                            <option value="SOL/USD">SOL/USD (Solana)</option>
+                            <option value="XRP/USD">XRP/USD (Ripple)</option>
+                        </optgroup>
+                        <optgroup label="Índices">
+                            <option value="SPX">SPX (S&amp;P 500)</option>
+                            <option value="NDX">NDX (Nasdaq 100)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="tfSelect">Temporalidad</label>
+                    <select id="tfSelect">
+                        <option value="1min">1 min</option>
+                        <option value="5min" selected>5 min</option>
+                        <option value="15min">15 min</option>
+                        <option value="30min">30 min</option>
+                        <option value="45min">45 min</option>
+                        <option value="1h">1 hora</option>
+                        <option value="2h">2 horas</option>
+                        <option value="4h">4 horas</option>
+                        <option value="8h">8 horas</option>
+                        <option value="1day">1 día</option>
+                        <option value="1week">1 semana</option>
+                        <option value="1month">1 mes</option>
+                    </select>
+                </div>
+            </div>
+
+            
+            <div class="field" style="margin-bottom: 10px;">
+                <label for="precisionSelect">Precisión / Sensibilidad del Análisis</label>
+                <select id="precisionSelect">
+                    <option value="rapido">Rápido / Simple (más señales, umbral 15 — mayor riesgo)</option>
+                    <option value="balanceado">Balanceado (umbral 26 — riesgo moderado)</option>
+                    <option value="pro" selected>Pro / Estricto (umbral 38 — más filtro)</option>
+                    <option value="quirurgico">Quirúrgico (umbral 52 — máxima exigencia)</option>
+                </select>
+            </div>
+
+            <div class="analyze-action-row">
+                <button type="button" id="btnAnalyze" class="btn-primary">
+                    <span class="btn-spinner" id="btnSpinner"></span>
+                    <span id="btnAnalyzeText">Analizar vela actual</span>
+                </button>
+                <button type="button" id="btnPanicReset" class="btn-panic-reset" title="Forzar desbloqueo de Auto y botón manual" aria-label="Resetear botón y modo auto">
+                    ↺ Reset
+                </button>
+            </div>
+
+            <div class="sub-actions">
+                <button type="button" id="btnAuto" class="btn-ghost">Auto cierre vela (1m): OFF</button>
+                <span class="last-update" id="lastUpdate">Sin lecturas</span>
+            </div>
+        </section>
+
+        <!-- AVISO DE MERCADO CERRADO / SOLO OTC (DEBAJO DEL CONTADOR, EN ROJO) -->
+        <section class="market-alert market-closed" id="marketAlert" hidden>
+            <div class="alert-title" id="marketAlertTitle">⛔ ACTIVO REAL CERRADO — SOLO OTC DEL BRÓKER</div>
+            <div class="alert-sub" id="marketAlertSub">
+                El mercado real de este activo está cerrado. En este horario solo opera el <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
+            </div>
+        </section>
+
+        <!-- ESTADÍSTICAS DE ACIERTOS Y FALLOS (AUTO-EVALUACIÓN EN VIVO) -->
+        <section class="panel stats-track-panel">
+            <div class="panel-head">
+                <span>🎯 Rendimiento de Señales (Auto-Evaluación)</span>
+                <button type="button" id="btnResetStats" class="btn-mini-reset">Reiniciar</button>
+            </div>
+            <div class="perf-grid perf-grid-4">
+                <div class="perf-tile win">
+                    <span class="pf-label">Aciertos</span>
+                    <span class="pf-val" id="pfWins">0</span>
+                    <span class="pf-pct" id="pfWinPct">0.0%</span>
+                </div>
+                <div class="perf-tile loss">
+                    <span class="pf-label">Fallos</span>
+                    <span class="pf-val" id="pfLosses">0</span>
+                    <span class="pf-pct" id="pfLossPct">0.0%</span>
+                </div>
+                <div class="perf-tile doji">
+                    <span class="pf-label">Doji / Empate</span>
+                    <span class="pf-val" id="pfDojis">0</span>
+                    <span class="pf-pct" id="pfDojiPct">0.0%</span>
+                </div>
+                <div class="perf-tile pend">
+                    <span class="pf-label">Pendientes</span>
+                    <span class="pf-val" id="pfPending">0</span>
+                    <span class="pf-pct" id="pfTotal">Total: 0</span>
+                </div>
+            </div>
+            <div class="winrate-track">
+                <div class="winrate-fill" id="winrateBar" style="width: 0%;"></div>
+            </div>
+            
+
+
+            <div class="perf-note" id="perfNote">
+                Cada señal usa como referencia el <strong>cierre de la vela previa (T)</strong> o el último cierre real disponible, y se evalúa al cerrar la siguiente vela (<strong>T+1</strong>). Los empates (<strong>Doji</strong>) se cuentan aparte y no se marcan como fallo. En fin de semana se marcan como <strong>[OTC/CERRADO]</strong> y no contaminan el winrate real.
+            </div>
+        </section>
+
+        
+
+        <!-- GRÁFICO DE VELAS -->
+        <section class="panel chart-panel">
+            <div class="panel-head">
+                <span>Últimas 28 velas</span>
+                <span class="legend">
+                    <i class="l-ema9"></i> EMA 9
+                    <i class="l-ema21"></i> EMA 21
+                </span>
+            </div>
+            <div class="chart-stage">
+                <canvas id="candleCanvas" width="640" height="210"></canvas>
+                <div class="chart-empty" id="chartEmpty">
+                    Conecta tu API Key de Twelve Data para ver las velas reales.
+                </div>
+            </div>
+        </section>
+
+        <!-- INDICADORES -->
+        <section class="panel stats-panel">
+            <div class="stat-tile">
+                <span class="st-label">Tendencia (EMA 9/21/50)</span>
+                <span class="st-val" id="stTrend">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">ADX (14) Fuerza</span>
+                <span class="st-val" id="stAdx">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">RSI (14)</span>
+                <span class="st-val" id="stRsi">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">Estocástico (14,3)</span>
+                <span class="st-val" id="stStoch">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">MACD Hist</span>
+                <span class="st-val" id="stMacd">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">Bollinger %B</span>
+                <span class="st-val" id="stBb">--</span>
+            </div>
+        </section>
+
+        <!-- RAZÓN DE LA SEÑAL -->
+        <section class="panel log-panel">
+            <div class="log-title" style="display:flex;justify-content:space-between;align-items:center;"><span>Lectura técnica profesional</span><button type="button" id="btnTestSound" class="btn-mini-reset">🔊 Probar audio</button></div>
+            <ul class="reason-list" id="reasonList">
+                <li>Esperando conexión con Twelve Data.</li>
+            </ul>
+        </section>
+
+        <!-- HISTORIAL DE SEÑALES EVALUADAS -->
+        <section class="panel history-panel">
+            <div class="panel-head">
+                <span>Últimas señales evaluadas (T → T+1)</span>
+                <span class="hist-sub" id="histCount">0 registros</span>
+            </div>
+            <div class="hist-list" id="histList">
+                <div class="hist-empty">Aún no hay operaciones registradas.</div>
+            </div>
+        </section>
+
+        <!-- INSTALAR APP EN ANDROID (AL FINAL) -->
+        
+        
+
+<details class="api-details">
+<summary class="api-summary">🔑 API Key de Twelve Data (configuración inicial)</summary>
+<section class="panel api-panel" id="apiPanel">
+            <div class="api-row">
+                <input
+                    type="password"
+                    id="apiKeyInput"
+                    class="api-input"
+                    placeholder="Pega tu API Key de Twelve Data"
+                    autocomplete="off"
+                    spellcheck="false"
+                >
+                <button type="button" id="btnToggleKey" class="icon-btn" aria-label="Mostrar clave">👁</button>
+                <button type="button" id="btnConnect" class="btn-connect">Conectar</button>
+            </div>
+            <div class="conn-banner" id="connBanner">
+                Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>.
+            </div>
+        </section>
+</details>
+
+        <section class="panel install-panel" id="installPanel">
+            <div class="install-head">
+                <span class="install-title">📲 Instalar en tu Android</span>
+                <span class="install-sub" id="installStatus">Úsala como app en pantalla completa</span>
+            </div>
+            <div class="install-actions">
+                <button type="button" id="btnInstallApp" class="btn-install">Instalar App</button>
+                <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
+            </div>
+            <div class="version-check-row">
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v1.0.0</span>
+                <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
+            </div>
+            <div class="uninstall-tip" id="uninstallTip" hidden>
+                Por seguridad, Android no permite que una web se desinstale sola. Para quitarla: <strong>mantén presionado el ícono</strong> en tu pantalla de inicio → <strong>Desinstalar</strong> (o quítala desde <strong>Ajustes &gt; Apps</strong>). Si quieres limpiar el caché y recargar, usa el botón de abajo.
+                <div style="margin-top:8px;">
+                    <button type="button" id="btnPurgeCache" class="btn-check-update">🧹 Limpiar caché y recargar</button>
+                </div>
+            </div>
+            <div class="install-tip" id="installTip" hidden>
+                Si no aparece el cuadro automático, toca el menú <strong>⋮</strong> de Chrome (arriba a la derecha) y elige <strong>Instalar app</strong> o <strong>Agregar a pantalla principal</strong>.
+            </div>
+        </section>
     </div>
-    <aside class="side-column">
-      <section class="panel signal-panel"><div class="panel-heading"><div><h2>Predicción</h2><small>Una sola predicción activa</small></div><span class="tag">No garantizada</span></div><div id="signal" class="signal signal-wait">ESPERAR</div><div id="signalScore" class="score">Pulsa ANALIZAR para evaluar el mercado.</div><p id="signalReason" class="muted">No se realiza análisis al abrir o actualizar la aplicación.</p><div class="prediction-box"><small>Estado de seguimiento</small><b id="predictionStatus">Sin predicción activa</b><small id="predictionCountdown">—</small></div><div class="manual-actions"><button id="callHint" class="call-hint" disabled>CALL</button><button id="putHint" class="put-hint" disabled>PUT</button></div><p class="muted tiny">Indicaciones visuales solamente. No envían operaciones al broker.</p></section>
-      <section class="panel"><div class="panel-heading"><div><h2>Plataformas</h2><small>Operación manual en demo</small></div></div><div class="broker-row"><div><b>IQ Option</b><small>Confirmación y operación manual</small></div><span class="tag tag-muted">Externo</span></div><div class="broker-row"><div><b>MetaTrader 5</b><small>Uso manual en cuenta demo</small></div><span class="tag tag-muted">Externo</span></div><p class="muted tiny">No se conecta a credenciales del broker ni utiliza API de ejecución.</p></section>
-    </aside>
-  </section>
-  <section class="panel stats-panel"><div class="panel-heading"><div><h2>Estadísticas</h2><small>Resultados evaluados automáticamente al cierre de la siguiente vela</small></div><button id="exportStats" class="secondary">Exportar CSV</button></div><div class="stats-grid"><div class="stat-card"><small>Efectividad</small><strong id="winRate">—</strong><span>Aciertos / (aciertos + fallos)</span></div><div class="stat-card"><small>Aciertos</small><strong id="wins" class="green">0</strong><span>CALL/PUT correctos</span></div><div class="stat-card"><small>Fallos</small><strong id="losses" class="red">0</strong><span>Dirección incorrecta</span></div><div class="stat-card"><small>Empates</small><strong id="ties">0</strong><span>Cierres iguales</span></div><div class="stat-card"><small>Pendientes</small><strong id="pending">0</strong><span>En seguimiento</span></div><div class="stat-card"><small>Total</small><strong id="total">0</strong><span>Predicciones guardadas</span></div></div><p id="statsNote" class="stats-note">Las estadísticas se guardan en este dispositivo y sobreviven al cierre o actualización de la aplicación. No se sincronizan entre dispositivos.</p><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Divisa</th><th>TF</th><th>Señal</th><th>Referencia</th><th>Cierre siguiente</th><th>Resultado</th></tr></thead><tbody id="history"><tr><td colspan="7" class="empty">Todavía no hay predicciones.</td></tr></tbody></table></div><div class="row-end"><button id="clearStats" class="danger">Borrar historial local</button></div></section>
-  <section class="panel api-panel" id="api-connection"><div class="panel-heading"><div><h2>Conexión API de mercado</h2><small>Proveedor de datos · la clave se guarda solo en este navegador</small></div><span class="tag" id="apiState">Sin configurar</span></div><label class="api-label">Proveedor<select id="provider"><option value="twelvedata">Twelve Data · plan gratuito disponible</option></select></label><div class="key-row"><input id="apiKey" type="password" autocomplete="off" placeholder="Pega tu API key gratuita de Twelve Data"><button id="toggleKey" class="secondary">Mostrar</button><button id="saveKey" class="primary">Guardar clave</button></div><div class="api-actions"><a href="https://twelvedata.com/pricing" target="_blank" rel="noopener">Consultar plan gratuito</a><button id="forgetKey" class="danger">Eliminar clave guardada</button></div><p class="muted warning">No se requiere OpenAI ni API de pago: Twelve Data ofrece un plan Basic gratuito con límites de uso. Importante: su licencia Basic es para uso personal/interno; el proveedor indica que mostrar datos a usuarios externos o al público desde una web/app puede requerir un plan comercial. GitHub Pages es público, por lo que verifica esa licencia antes de compartir el sitio. La clave se almacena en localStorage y no debe considerarse secreta en una web pública.</p><p class="muted tiny">La latencia mide la respuesta HTTP del proveedor, no la latencia del broker. El gráfico consulta datos periódicamente; el análisis técnico solo se ejecuta al pulsar ANALIZAR.</p></section>
-  <footer>TRADER BOT 27 · Herramienta de análisis y seguimiento, no asesoría financiera. Opera únicamente en demo.</footer>
-</main>
-</body></html>
+
+    <script src="price-action-engine.js?v=1.0.0"></script>
+    <script src="app.js?v=1.0.0"></script>
+        <footer class="app-credits" id="appCredits">
+            <div><strong>Bot Trading 27 Pro v1.0.0</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
+            <div>Base v9.6.7 • Nueva identidad visual Bot Trading 27 Pro • Cola webhook lista para puente PC</div>
+        </footer>
+</body>
+</html>
