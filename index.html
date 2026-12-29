@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=1.4.0">
+    <link rel="stylesheet" href="styles.css?v=1.5.0">
 </head>
 <body>
 <div class="app-shell">
@@ -19,7 +19,7 @@
         <div class="brand">
             <div class="pulse-ring" id="statusRing"><span class="pulse-dot" id="statusDot"></span></div>
             <div>
-                <div class="brand-title">Trader Bot 27 Pro <span class="badge-v">v1.4</span></div>
+                <div class="brand-title">Trader Bot 27 Pro <span class="badge-v">v1.5</span></div>
                 <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
             </div>
         </div>
@@ -94,6 +94,7 @@
             <button type="button" id="btnAnalyze" class="btn-primary">
                 <span id="btnAnalyzeText">Analizar vela actual</span>
             </button>
+            <button type="button" id="btnLockAnalyze" class="btn-ghost" title="Bloquear/desbloquear análisis">🔓</button>
             <button type="button" id="btnAuto" class="btn-ghost">Auto: OFF</button>
         </div>
     </section>
@@ -121,7 +122,7 @@
     </section>
 
     <details class="api-details">
-        <summary class="api-summary">⚙️ Parámetros técnicos (RSI, Velas y Sonido)</summary>
+        <summary class="api-summary">⚙️ Parámetros técnicos (RSI, Velas, Sonido y Vibración)</summary>
         <section class="panel api-panel">
             <div class="select-grid-3">
                 <div class="field">
@@ -155,6 +156,7 @@
                 <button type="button" id="btnSaveParams" class="btn-connect" style="flex:1;">Guardar parámetros</button>
                 <button type="button" id="btnResetParams" class="btn-ghost">Restaurar</button>
                 <button type="button" id="btnSoundToggle" class="btn-ghost on">🔊 Sonido: ON</button>
+                <button type="button" id="btnVibToggle" class="btn-ghost on">📳 Vib: ON</button>
             </div>
             <div class="conn-banner" id="paramsBanner">Parámetros listos.</div>
         </section>
@@ -176,7 +178,10 @@
         <div class="panel-head">
             <span>Últimas señales</span>
             <span id="histCount">0 registros</span>
-            <button type="button" id="btnResetStats" class="btn-mini-reset">Limpiar</button>
+            <div class="head-actions">
+                <button type="button" id="btnLockReset" class="btn-mini-reset" title="Bloquear/desbloquear limpiar">🔓</button>
+                <button type="button" id="btnResetStats" class="btn-mini-reset">Limpiar</button>
+            </div>
         </div>
         <div class="hist-list" id="histList"><div class="brand-sub">Sin análisis registrados.</div></div>
     </section>
@@ -191,7 +196,7 @@
             <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
         </div>
         <div class="version-check-row">
-            <span id="versionStatusText" class="version-status-text">Versión instalada: v1.4.0</span>
+            <span id="versionStatusText" class="version-status-text">Versión instalada: v1.5.0</span>
             <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Actualizar / Verificar</button>
         </div>
         <div class="uninstall-tip" id="uninstallTip" hidden>
@@ -202,11 +207,11 @@
     </section>
 
     <footer class="app-credits">
-        <strong>Trader Bot 27 Pro v1.4</strong> • Solo análisis Twelve Data para Android (PWA)<br>
+        <strong>Trader Bot 27 Pro v1.5</strong> • Solo análisis Twelve Data para Android (PWA)<br>
         Claves locales <code>bt27_*</code>
     </footer>
 </div>
-<script src="price-action-engine.js?v=1.4.0"></script>
-<script src="app.js?v=1.4.0"></script>
+<script src="price-action-engine.js?v=1.5.0"></script>
+<script src="app.js?v=1.5.0"></script>
 </body>
 </html>

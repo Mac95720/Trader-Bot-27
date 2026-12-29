@@ -4,7 +4,8 @@ const KEY_TF = 'bt27_tf_v1';
 const KEY_PREC = 'bt27_prec_v1';
 const KEY_PARAMS = 'bt27_params_v1';
 const KEY_TRADES = 'bt27_trades_v1';
-const APP_VERSION = 'v1.4.0';
+const KEY_LOCKS = 'bt27_locks_v1';
+const APP_VERSION = 'v1.5.0';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -13,7 +14,8 @@ const DEFAULT_PARAMS = {
     candlesCount: 60,
     rsiWeight: 26,
     autoIntervalMs: 60000,
-    soundEnabled: true
+    soundEnabled: true,
+    vibrationEnabled: true
 };
 
 const PRECISION_THRESHOLDS = {
@@ -32,7 +34,7 @@ let deferredInstallPrompt = null;
 
 let latestCandles = [];
 let scannerState = {
-    mode: 'wait', // 'buy' | 'sell' | 'wait'
+    mode: 'wait',
     confidence: 0,
     scanning: false,
     phase: 0
@@ -68,6 +70,19 @@ function saveParams(p) {
     try { localStorage.setItem(KEY_PARAMS, JSON.stringify(p)); } catch (e) {}
 }
 
+function loadLocks() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(KEY_LOCKS) || '{}');
+        return { analyzeLocked: !!raw.analyzeLocked, resetLocked: !!raw.resetLocked };
+    } catch (e) {
+        return { analyzeLocked: false, resetLocked: false };
+    }
+}
+
+function saveLocks(locks) {
+    try { localStorage.setItem(KEY_LOCKS, JSON.stringify(locks)); } catch (e) {}
+}
+
 function loadTrades() {
     try { return JSON.parse(localStorage.getItem(KEY_TRADES) || '[]'); } catch (e) { return []; }
 }
@@ -91,6 +106,16 @@ function renderBanner(id, htmlOrText, type = '', isHtml = false) {
     else el.textContent = htmlOrText;
 }
 
+function triggerVibration(kind) {
+    const params = loadParams();
+    if (!params.vibrationEnabled || !navigator.vibrate) return;
+    try {
+        if (kind === 'COMPRA') navigator.vibrate([90, 50, 140]);
+        else if (kind === 'VENTA') navigator.vibrate([180, 60, 90, 60, 180]);
+        else navigator.vibrate(45);
+    } catch (e) {}
+}
+
 function playSignalTone(signal) {
     const params = loadParams();
     if (!params.soundEnabled) return;
@@ -99,18 +124,29 @@ function playSignalTone(signal) {
         if (!AC) return;
         if (!audioCtx) audioCtx = new AC();
         if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-        const freq = signal === 'COMPRA' ? 880 : (signal === 'VENTA' ? 440 : 620);
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.16, audioCtx.currentTime + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.26);
+
+        const now = audioCtx.currentTime;
+        const notes = signal === 'COMPRA'
+            ? [587.33, 783.99, 1046.5] // arpegio ascendente claro
+            : (signal === 'VENTA'
+                ? [523.25, 392.0, 293.66] // descenso grave marcado
+                : [440, 493.88]); // tono suave de espera
+
+        notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const start = now + idx * 0.095;
+            const dur = signal === 'ESPERAR' ? 0.11 : 0.16;
+            osc.type = signal === 'VENTA' ? 'sawtooth' : (signal === 'COMPRA' ? 'triangle' : 'sine');
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(signal === 'ESPERAR' ? 0.07 : 0.16, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + dur + 0.02);
+        });
     } catch (e) {}
 }
 
@@ -134,6 +170,7 @@ function calcRsi(closes, period = 14) {
     return 100 - 100 / (1 + avgG / avgL);
 }
 
+// Evaluates ONLY directional signals (COMPRA/VENTA) against a subsequent candle close; ESPERAR is neutra (no infla Doji)
 function evaluatePreviousTrades(trades, pair, tf, latestCandle) {
     if (!latestCandle || !Array.isArray(trades)) return trades;
     return trades.map(t => {
@@ -147,7 +184,7 @@ function evaluatePreviousTrades(trades, pair, tf, latestCandle) {
         if (!entry || !close) return t;
 
         const diffPct = Math.abs((close - entry) / entry) * 100;
-        if (diffPct < 0.015) {
+        if (diffPct < 0.008) {
             return { ...t, status: 'DOJI', evalPrice: close };
         }
         const won = (t.signal === 'COMPRA' && close > entry) || (t.signal === 'VENTA' && close < entry);
@@ -189,6 +226,31 @@ function renderStatsAndHistory() {
     }).join('');
 }
 
+function applyLocksToUI() {
+    const locks = loadLocks();
+    const btnAnalyze = document.getElementById('btnAnalyze');
+    const btnLockAnalyze = document.getElementById('btnLockAnalyze');
+    const btnResetStats = document.getElementById('btnResetStats');
+    const btnLockReset = document.getElementById('btnLockReset');
+
+    if (btnAnalyze) {
+        btnAnalyze.disabled = isAnalyzing || locks.analyzeLocked;
+        btnAnalyze.classList.toggle('locked', locks.analyzeLocked);
+    }
+    if (btnLockAnalyze) {
+        btnLockAnalyze.textContent = locks.analyzeLocked ? '🔒' : '🔓';
+        btnLockAnalyze.classList.toggle('on', locks.analyzeLocked);
+    }
+    if (btnResetStats) {
+        btnResetStats.disabled = locks.resetLocked;
+        btnResetStats.classList.toggle('locked', locks.resetLocked);
+    }
+    if (btnLockReset) {
+        btnLockReset.textContent = locks.resetLocked ? '🔒' : '🔓';
+        btnLockReset.classList.toggle('locked', locks.resetLocked);
+    }
+}
+
 function drawScannerLoop() {
     const canvas = document.getElementById('scannerCanvas');
     if (canvas) {
@@ -206,14 +268,12 @@ function drawScannerLoop() {
         ctx.fillStyle = palette.bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Grid subtle lines
         ctx.strokeStyle = 'rgba(167, 139, 250, 0.12)';
         ctx.lineWidth = 1;
         for (let x = 0; x < w; x += 32) {
             ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
         }
 
-        // Animated prediction wave
         const ampBase = Math.max(8, (scannerState.confidence / 100) * 24);
         ctx.beginPath();
         for (let x = 0; x < w; x += 4) {
@@ -228,7 +288,6 @@ function drawScannerLoop() {
         ctx.lineWidth = 2.4;
         ctx.stroke();
 
-        // Moving scan cursor
         const scanX = ((scannerState.phase * 26) % (w + 60)) - 30;
         const grad = ctx.createLinearGradient(scanX - 30, 0, scanX + 30, 0);
         grad.addColorStop(0, 'rgba(0,0,0,0)');
@@ -270,7 +329,6 @@ function drawCandlesChart(candles, pair, tf) {
     const plotH = h - padY * 2;
     const toY = (p) => padY + (1 - (p - minP) / span) * plotH;
 
-    // Horizontal guides
     ctx.strokeStyle = 'rgba(167, 139, 250, 0.14)';
     ctx.lineWidth = 1;
     for (let i = 0; i <= 3; i++) {
@@ -301,7 +359,6 @@ function drawCandlesChart(candles, pair, tf) {
         ctx.fillRect(x - bodyW / 2, top, bodyW, height);
     });
 
-    // Price labels on right
     const last = view[view.length - 1];
     const dec = last.close < 10 ? 5 : 2;
     ctx.fillStyle = '#b4a7d6';
@@ -376,7 +433,9 @@ function clearApiKey() {
 }
 
 async function analyzeNow() {
-    if (isAnalyzing) return;
+    const locks = loadLocks();
+    if (isAnalyzing || locks.analyzeLocked) return;
+
     const key = loadKey() || (document.getElementById('apiKeyInput')?.value || '').trim();
     const pair = document.getElementById('pairSelect')?.value || 'EUR/USD';
     const tf = document.getElementById('tfSelect')?.value || '5min';
@@ -396,8 +455,7 @@ async function analyzeNow() {
 
     isAnalyzing = true;
     scannerState.scanning = true;
-    const btn = document.getElementById('btnAnalyze');
-    if (btn) btn.disabled = true;
+    applyLocksToUI();
 
     try {
         const candles = await fetchCandles(pair, tf, params.candlesCount, key);
@@ -407,6 +465,9 @@ async function analyzeNow() {
 
         const closes = candles.map(c => c.close);
         const last = candles[candles.length - 1];
+        const dec = last.close < 10 ? 5 : 2;
+        const formattedPrice = last.close.toFixed(dec);
+
         const rsiVal = calcRsi(closes, params.rsiPeriod);
         const pa = window.FXPriceAction
             ? window.FXPriceAction.detectPriceActionPatterns(candles)
@@ -417,7 +478,8 @@ async function analyzeNow() {
         else if (rsiVal >= params.rsiOverbought) score -= params.rsiWeight;
 
         const threshold = PRECISION_THRESHOLDS[prec] || 38;
-        const confidence = Math.min(98, Math.max(15, Math.round((Math.abs(score) / Math.max(1, threshold)) * 65)));
+        const ratio = Math.abs(score) / Math.max(1, threshold);
+        const confidence = Math.min(98, Math.max(5, Math.round(Math.min(1.5, ratio) * 65)));
 
         let signal = 'ESPERAR';
         let note = '';
@@ -425,9 +487,9 @@ async function analyzeNow() {
             signal = 'COMPRA';
         } else if (score <= -threshold) {
             signal = 'VENTA';
-        } else if (confidence >= 50 && Math.abs(score) >= 12) {
+        } else if (ratio >= 0.8 && Math.abs(score) >= 14) {
             signal = score > 0 ? 'COMPRA' : 'VENTA';
-            note = ' (señal moderada ≥50%)';
+            note = ' (aprox. umbral)';
         }
 
         scannerState.mode = signal === 'COMPRA' ? 'buy' : (signal === 'VENTA' ? 'sell' : 'wait');
@@ -436,34 +498,37 @@ async function analyzeNow() {
         const hero = document.getElementById('signalHero');
         hero.className = 'signal-hero ' + (signal === 'COMPRA' ? 'state-buy' : (signal === 'VENTA' ? 'state-sell' : 'state-wait'));
         document.getElementById('heroAction').textContent = signal;
-        document.getElementById('heroPrice').textContent = last.close.toFixed(last.close < 10 ? 5 : 2);
+        document.getElementById('heroPrice').textContent = formattedPrice;
         document.getElementById('heroScore').textContent = `${confidence}%`;
         document.getElementById('heroBar').style.width = `${confidence}%`;
         document.getElementById('heroDetail').textContent = `Score ${score >= 0 ? '+' : ''}${score} (umbral ${threshold}) • RSI(${params.rsiPeriod}) ${rsiVal.toFixed(1)}${note}`;
         document.getElementById('stRsi').textContent = rsiVal.toFixed(1);
         document.getElementById('stPa').textContent = pa.summary;
 
-        setConnStatus(true, `Conectado • ${pair} ${last.close}`);
+        setConnStatus(true, `Conectado • ${pair} ${formattedPrice}`);
         renderBanner('connBanner', `✅ Última lectura OK (${last.time} UTC).`, 'ok');
 
         let trades = evaluatePreviousTrades(loadTrades(), pair, tf, last);
-        const alreadyLogged = trades.some(t => t.pair === pair && t.tf === tf && t.candleTime === last.time);
-        if (!alreadyLogged) {
-            trades.unshift({
-                pair,
-                tf,
-                signal,
-                rsiPeriod: params.rsiPeriod,
-                rsi: rsiVal.toFixed(1),
-                conf: confidence,
-                refClosePrice: last.close,
-                status: (signal === 'COMPRA' || signal === 'VENTA') ? 'PENDIENTE' : 'DOJI',
-                candleTime: last.time
-            });
+        if (signal === 'COMPRA' || signal === 'VENTA') {
+            const alreadyLogged = trades.some(t => t.pair === pair && t.tf === tf && t.candleTime === last.time && (t.signal === 'COMPRA' || t.signal === 'VENTA'));
+            if (!alreadyLogged) {
+                trades.unshift({
+                    pair,
+                    tf,
+                    signal,
+                    rsiPeriod: params.rsiPeriod,
+                    rsi: rsiVal.toFixed(1),
+                    conf: confidence,
+                    refClosePrice: last.close,
+                    status: 'PENDIENTE',
+                    candleTime: last.time
+                });
+            }
         }
         saveTrades(trades);
         renderStatsAndHistory();
         playSignalTone(signal);
+        triggerVibration(signal);
     } catch (err) {
         setConnStatus(false, 'Error API');
         renderBanner('connBanner', `❌ Error al consultar Twelve Data: ${err.message}`, 'err');
@@ -471,7 +536,7 @@ async function analyzeNow() {
     } finally {
         scannerState.scanning = false;
         isAnalyzing = false;
-        if (btn) btn.disabled = false;
+        applyLocksToUI();
     }
 }
 
@@ -484,10 +549,16 @@ function syncParamsToUI() {
     document.getElementById('rsiWeightInput').value = p.rsiWeight;
     document.getElementById('autoIntervalSelect').value = String(p.autoIntervalMs);
     document.getElementById('stRsiLabel').textContent = `RSI (${p.rsiPeriod})`;
+
     const sndBtn = document.getElementById('btnSoundToggle');
     if (sndBtn) {
         sndBtn.classList.toggle('on', !!p.soundEnabled);
         sndBtn.textContent = p.soundEnabled ? '🔊 Sonido: ON' : '🔇 Sonido: OFF';
+    }
+    const vibBtn = document.getElementById('btnVibToggle');
+    if (vibBtn) {
+        vibBtn.classList.toggle('on', !!p.vibrationEnabled);
+        vibBtn.textContent = p.vibrationEnabled ? '📳 Vib: ON' : '📴 Vib: OFF';
     }
 }
 
@@ -604,6 +675,7 @@ window.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
 
     syncParamsToUI();
+    applyLocksToUI();
 
     const savedKey = loadKey();
     if (savedKey) {
@@ -664,10 +736,33 @@ window.addEventListener('DOMContentLoaded', () => {
         syncParamsToUI();
     });
 
+    document.getElementById('btnVibToggle').addEventListener('click', () => {
+        const p = loadParams();
+        p.vibrationEnabled = !p.vibrationEnabled;
+        saveParams(p);
+        syncParamsToUI();
+        if (p.vibrationEnabled) triggerVibration('COMPRA');
+    });
+
+    document.getElementById('btnLockAnalyze').addEventListener('click', () => {
+        const locks = loadLocks();
+        locks.analyzeLocked = !locks.analyzeLocked;
+        saveLocks(locks);
+        applyLocksToUI();
+    });
+
+    document.getElementById('btnLockReset').addEventListener('click', () => {
+        const locks = loadLocks();
+        locks.resetLocked = !locks.resetLocked;
+        saveLocks(locks);
+        applyLocksToUI();
+    });
+
     document.getElementById('btnConnect').addEventListener('click', connectAndTestKey);
     document.getElementById('btnClearKey').addEventListener('click', clearApiKey);
     document.getElementById('btnAnalyze').addEventListener('click', analyzeNow);
     document.getElementById('btnResetStats').addEventListener('click', () => {
+        if (loadLocks().resetLocked) return;
         saveTrades([]);
         renderStatsAndHistory();
     });
