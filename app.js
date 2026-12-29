@@ -5,7 +5,8 @@ const KEY_PREC = 'bt27_prec_v1';
 const KEY_PARAMS = 'bt27_params_v1';
 const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
-const APP_VERSION = 'v1.5.3';
+const KEY_SNAP = 'bt27_last_snap_v1';
+const APP_VERSION = 'v1.6.1';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -13,6 +14,8 @@ const DEFAULT_PARAMS = {
     rsiOverbought: 70,
     candlesCount: 60,
     rsiWeight: 26,
+    engineMode: 'adaptive',
+    streakBonus: 6,
     autoIntervalMode: 'candle_close',
     soundEnabled: true,
     vibrationEnabled: true
@@ -84,6 +87,18 @@ function saveLocks(locks) {
     try { localStorage.setItem(KEY_LOCKS, JSON.stringify(locks)); } catch (e) {}
 }
 
+
+function saveLastSnap(snap) {
+    try { localStorage.setItem(KEY_SNAP, JSON.stringify(snap)); } catch (e) {}
+}
+
+function loadLastSnap() {
+    try {
+        const raw = localStorage.getItem(KEY_SNAP);
+        return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+}
+
 function loadTrades() {
     try { return JSON.parse(localStorage.getItem(KEY_TRADES) || '[]'); } catch (e) { return []; }
 }
@@ -151,6 +166,42 @@ function playSignalTone(signal) {
     } catch (e) {}
 }
 
+
+function calcCandleStreak(candles) {
+    if (!Array.isArray(candles) || candles.length < 2) return { dir: 0, count: 0, label: '--' };
+    let dir = 0, count = 0;
+    for (let i = candles.length - 1; i >= 0; i--) {
+        const c = candles[i];
+        const range = Math.max(1e-9, c.high - c.low);
+        const isDoji = Math.abs(c.close - c.open) / range <= 0.12;
+        if (isDoji) break;
+        const d = c.close >= c.open ? 1 : -1;
+        if (dir === 0) { dir = d; count = 1; }
+        else if (d === dir) { count++; }
+        else break;
+    }
+    const label = count === 0 ? 'Doji' : `${count}${dir > 0 ? '▲' : '▼'}`;
+    return { dir, count, label };
+}
+
+function computeAdaptiveThreshold(baseThreshold, candles, streakBonus = 6) {
+    if (!Array.isArray(candles) || candles.length < 10) return { threshold: baseThreshold, bonus: 0, reason: 'base' };
+    const recent = candles.slice(-16);
+    const ranges = recent.map(c => Math.max(1e-9, c.high - c.low));
+    const closes = recent.map(c => c.close);
+    const avgRangePct = (ranges.reduce((a, b) => a + b, 0) / ranges.length / Math.max(1e-9, closes[closes.length - 1])) * 100;
+
+    let factor = 1.0;
+    let volNote = 'vol media';
+    if (avgRangePct < 0.04) { factor = 0.72; volNote = 'vol baja (-28% umbral)'; }
+    else if (avgRangePct > 0.12) { factor = 1.15; volNote = 'vol alta (+15% umbral)'; }
+
+    const streak = calcCandleStreak(candles);
+    const bonus = streak.count >= 2 ? Math.min(streakBonus * (streak.count - 1), 16) * streak.dir : 0;
+    const threshold = Math.max(10, Math.round(baseThreshold * factor));
+    return { threshold, bonus, reason: `${volNote}, racha ${streak.label}` };
+}
+
 function calcRsi(closes, period = 14) {
     const p = Math.max(2, Math.min(50, parseInt(period, 10) || 14));
     if (closes.length <= p) return 50;
@@ -214,21 +265,39 @@ function renderHeroHistoricalContext(candles, signal) {
     const longSma = closes.slice(-20).reduce((a, b) => a + b, 0) / Math.min(20, closes.length);
     const slopePct = ((shortSma - longSma) / Math.max(1e-9, longSma)) * 100;
 
-    let trendLabel = 'Lateral';
-    let badgeCls = 'ctx-badge';
-    if (slopePct > 0.04) { trendLabel = 'Alcista'; badgeCls += ' bull'; }
-    else if (slopePct < -0.04) { trendLabel = 'Bajista'; badgeCls += ' bear'; }
+    const last = candles[candles.length - 1];
+    const prev = candles[candles.length - 2];
+    const lastIsBull = last.close >= last.open;
+
+    let futureCandleLabel = 'AMARILLA (DOJI/PAUSA)';
+    let badgeCls = 'ctx-badge wait';
+    if (signal === 'COMPRA') {
+        futureCandleLabel = 'VERDE (ALCISTA)';
+        badgeCls = 'ctx-badge bull';
+    } else if (signal === 'VENTA') {
+        futureCandleLabel = 'ROJA (BAJISTA)';
+        badgeCls = 'ctx-badge bear';
+    } else if (slopePct < -0.04 && !lastIsBull) {
+        futureCandleLabel = 'PROB. ROJA (FILTRO)';
+        badgeCls = 'ctx-badge bear';
+    } else if (slopePct > 0.04 && lastIsBull) {
+        futureCandleLabel = 'PROB. VERDE (FILTRO)';
+        badgeCls = 'ctx-badge bull';
+    }
 
     const avgRangePct = (ranges.reduce((a, b) => a + b, 0) / ranges.length / Math.max(1e-9, closes[closes.length - 1])) * 100;
     const volLabel = avgRangePct > 0.12 ? 'Alta' : (avgRangePct > 0.04 ? 'Media' : 'Baja');
 
     badgeEl.className = badgeCls;
-    badgeEl.textContent = `Tendencia: ${trendLabel}`;
+    badgeEl.textContent = `Futura vela: ${futureCandleLabel}`;
     ratioEl.textContent = `Velas ${recent.length}: ${bullCount}▲ / ${bearCount}▼${dojiCount ? ` / ${dojiCount}◈` : ''}`;
     volEl.textContent = `Vol: ${volLabel}`;
+    const streakEl = document.getElementById('ctxStreak');
+    if (streakEl) {
+        const st = calcCandleStreak(candles);
+        streakEl.textContent = `Racha: ${st.label}`;
+    }
 
-    const last = candles[candles.length - 1];
-    const prev = candles[candles.length - 2];
     const wickTop = last.high - Math.max(last.open, last.close);
     const wickBot = Math.min(last.open, last.close) - last.low;
     const rejection = wickTop > wickBot * 1.5
@@ -237,10 +306,10 @@ function renderHeroHistoricalContext(candles, signal) {
 
     const momentum = last.close >= prev.close ? 'continuidad de cierre' : 'retroceso reciente';
     const expectedCandle = signal === 'COMPRA'
-        ? 'vela futura con sesgo alcista o mecha de continuación'
+        ? 'vela futura VERDE con sesgo alcista o mecha de continuación'
         : (signal === 'VENTA'
-            ? 'vela futura con sesgo bajista o prueba de mínimos'
-            : 'posible vela de transición / pausa por falta de confluencia');
+            ? 'vela futura ROJA con sesgo bajista o prueba de mínimos'
+            : 'motor original en ESPERAR (no alcanzó umbral) • posible vela de transición o pausa');
 
     forecastEl.textContent = `Contexto para vela futura: ${expectedCandle} • ${momentum} y ${rejection}.`;
 }
@@ -490,6 +559,7 @@ async function connectAndTestKey() {
         const last = candles[candles.length - 1];
         setConnStatus(true, `Conectado • ${pair} ${last.close}`);
         renderBanner('connBanner', `✅ Conexión verificada con Twelve Data (${pair} @ ${last.close}).`, 'ok');
+        saveLastSnap({ pair, tf, price: String(last.close), time: last.time, signal: 'ESPERAR', conf: 0, scoreText: '', rsiText: '--', paText: '--', candles });
     } catch (err) {
         setConnStatus(false, 'Error de conexión');
         renderBanner('connBanner', `❌ No se pudo conectar: ${err.message}. Revisa tu clave o límite de plan, o usa <strong>Borrar clave</strong>.`, 'err', true);
@@ -552,19 +622,26 @@ async function analyzeNow() {
         if (rsiVal <= params.rsiOversold) score += params.rsiWeight;
         else if (rsiVal >= params.rsiOverbought) score -= params.rsiWeight;
 
-        const threshold = PRECISION_THRESHOLDS[prec] || 38;
+        let threshold = PRECISION_THRESHOLDS[prec] || 38;
+        let adaptiveInfo = '';
+        if (params.engineMode === 'adaptive') {
+            const ad = computeAdaptiveThreshold(threshold, candles, params.streakBonus);
+            threshold = ad.threshold;
+            score += ad.bonus;
+            adaptiveInfo = ` • Adapt(${ad.reason})`;
+        }
         const ratio = Math.abs(score) / Math.max(1, threshold);
         const confidence = Math.min(98, Math.max(5, Math.round(Math.min(1.5, ratio) * 65)));
 
         let signal = 'ESPERAR';
-        let note = '';
+        let note = adaptiveInfo;
         if (score >= threshold) {
             signal = 'COMPRA';
         } else if (score <= -threshold) {
             signal = 'VENTA';
         } else if (ratio >= 0.8 && Math.abs(score) >= 14) {
             signal = score > 0 ? 'COMPRA' : 'VENTA';
-            note = ' (aprox. umbral)';
+            note = ` (aprox. umbral)${adaptiveInfo}`;
         }
 
         scannerState.mode = signal === 'COMPRA' ? 'buy' : (signal === 'VENTA' ? 'sell' : 'wait');
@@ -583,6 +660,14 @@ async function analyzeNow() {
 
         setConnStatus(true, `Conectado • ${pair} ${formattedPrice}`);
         renderBanner('connBanner', `✅ Última lectura OK (${last.time} UTC).`, 'ok');
+        saveLastSnap({
+            pair, tf, price: formattedPrice, time: last.time,
+            signal, conf: confidence,
+            scoreText: `Score ${score >= 0 ? '+' : ''}${score} (umbral ${threshold}) • RSI(${params.rsiPeriod}) ${rsiVal.toFixed(1)}${note}`,
+            rsiText: rsiVal.toFixed(1),
+            paText: pa.summary,
+            candles
+        });
 
         let trades = evaluatePreviousTrades(loadTrades(), pair, tf, last);
         if (signal === 'COMPRA' || signal === 'VENTA') {
@@ -623,6 +708,8 @@ function syncParamsToUI() {
     document.getElementById('rsiOverboughtInput').value = p.rsiOverbought;
     document.getElementById('candlesCountInput').value = p.candlesCount;
     document.getElementById('rsiWeightInput').value = p.rsiWeight;
+    document.getElementById('engineModeSelect').value = String(p.engineMode || 'original');
+    document.getElementById('streakBonusInput').value = p.streakBonus ?? 6;
     document.getElementById('autoIntervalSelect').value = String(p.autoIntervalMode || 'candle_close');
     document.getElementById('stRsiLabel').textContent = `RSI (${p.rsiPeriod})`;
 
@@ -781,7 +868,31 @@ window.addEventListener('DOMContentLoaded', () => {
     const savedKey = loadKey();
     if (savedKey) {
         document.getElementById('apiKeyInput').value = savedKey;
-        setConnStatus(null, 'Clave guardada • Toca Conectar y probar');
+        const snap = loadLastSnap();
+        if (snap && Array.isArray(snap.candles) && snap.candles.length >= 4) {
+            latestCandles = snap.candles;
+            const curPair = document.getElementById('pairSelect').value;
+            const curTf = document.getElementById('tfSelect').value;
+            document.getElementById('heroPair').textContent = snap.pair || curPair;
+            document.getElementById('heroTf').textContent = snap.tf || curTf;
+            document.getElementById('heroPrice').textContent = snap.price || '-.-----';
+            document.getElementById('heroAction').textContent = snap.signal || 'ESPERAR';
+            document.getElementById('heroScore').textContent = `${snap.conf || 0}%`;
+            document.getElementById('heroBar').style.width = `${snap.conf || 0}%`;
+            if (snap.scoreText) document.getElementById('heroDetail').textContent = snap.scoreText;
+            if (snap.rsiText) document.getElementById('stRsi').textContent = snap.rsiText;
+            if (snap.paText) document.getElementById('stPa').textContent = snap.paText;
+            const hero = document.getElementById('signalHero');
+            hero.className = 'signal-hero ' + (snap.signal === 'COMPRA' ? 'state-buy' : (snap.signal === 'VENTA' ? 'state-sell' : 'state-wait'));
+            scannerState.mode = snap.signal === 'COMPRA' ? 'buy' : (snap.signal === 'VENTA' ? 'sell' : 'wait');
+            scannerState.confidence = snap.conf || 0;
+            drawCandlesChart(snap.candles, snap.pair || curPair, snap.tf || curTf);
+            renderHeroHistoricalContext(snap.candles, snap.signal || 'ESPERAR');
+            setConnStatus(true, `Conectado (caché) • ${snap.pair || curPair} ${snap.price || ''}`);
+            renderBanner('connBanner', `✅ Sesión restaurada tras recarga (${snap.time || 'última lectura'}).`, 'ok');
+        } else {
+            setConnStatus(null, 'Clave guardada • Toca Conectar y probar');
+        }
     }
 
     document.getElementById('pairSelect').addEventListener('change', (e) => {
@@ -818,6 +929,8 @@ window.addEventListener('DOMContentLoaded', () => {
             rsiOverbought: Math.max(55, Math.min(95, parseInt(document.getElementById('rsiOverboughtInput').value, 10) || 70)),
             candlesCount: Math.max(25, Math.min(200, parseInt(document.getElementById('candlesCountInput').value, 10) || 60)),
             rsiWeight: Math.max(0, Math.min(60, parseInt(document.getElementById('rsiWeightInput').value, 10) || 26)),
+            engineMode: document.getElementById('engineModeSelect').value || 'original',
+            streakBonus: Math.max(0, Math.min(20, parseInt(document.getElementById('streakBonusInput').value, 10) ?? 6)),
             autoIntervalMode: document.getElementById('autoIntervalSelect').value || 'candle_close'
         };
         saveParams(next);

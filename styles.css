@@ -75,8 +75,9 @@ body {
     color: #e9d5ff;
     border: 1px solid rgba(167, 139, 250, 0.32);
 }
-.ctx-badge.bull { color: #5eead4; border-color: rgba(45, 212, 191, 0.45); background: rgba(45, 212, 191, 0.12); }
-.ctx-badge.bear { color: #fda4af; border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.12); }
+.ctx-badge.bull { color: #5eead4; border-color: rgba(45, 212, 191, 0.55); background: rgba(45, 212, 191, 0.16); }
+.ctx-badge.bear { color: #fda4af; border-color: rgba(251, 113, 133, 0.55); background: rgba(251, 113, 133, 0.16); }
+.ctx-badge.wait { color: #fde68a; border-color: rgba(251, 191, 36, 0.55); background: rgba(251, 191, 36, 0.16); }
 .ctx-meta { color: var(--muted); font-variant-numeric: tabular-nums; }
 .hero-tape {
     display: flex;
@@ -105,6 +106,7 @@ body {
 
 .scanner-canvas-wrap {
     margin-top: 8px;
+    margin-bottom: 8px;
     border-radius: 12px;
     overflow: hidden;
     border: 1px solid rgba(167, 139, 250, 0.24);
