@@ -1,5 +1,5 @@
 /**
- * Trader Bot 27 Pro — Motor de Acción del Precio y Patrones de Velas
+ * Trader Bot 27 Pro — Motor de Acción del Precio y Patrones de Velas (Original)
  */
 (function (global) {
     'use strict';

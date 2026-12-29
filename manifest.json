@@ -1,7 +1,7 @@
 {
   "name": "Trader Bot 27 Pro",
   "short_name": "TB27 Pro",
-  "description": "Analizador multi-activo para Android (PWA) con RSI configurable, estadísticas Acierto/Fallo/Doji, vibración, audio diferenciado y gráfico de velas.",
+  "description": "Analizador multi-activo para Android (PWA) con motor original de cierre de velas, RSI configurable, estadísticas Acierto/Fallo/Doji, vibración y audio diferenciado.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b0816",

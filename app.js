@@ -5,7 +5,7 @@ const KEY_PREC = 'bt27_prec_v1';
 const KEY_PARAMS = 'bt27_params_v1';
 const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
-const APP_VERSION = 'v1.5.0';
+const APP_VERSION = 'v1.5.1';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -13,7 +13,7 @@ const DEFAULT_PARAMS = {
     rsiOverbought: 70,
     candlesCount: 60,
     rsiWeight: 26,
-    autoIntervalMs: 60000,
+    autoIntervalMode: 'candle_close', // original: dispara al cierre exacto de vela
     soundEnabled: true,
     vibrationEnabled: true
 };
@@ -27,6 +27,7 @@ const PRECISION_THRESHOLDS = {
 
 let audioCtx = null;
 let autoTimer = null;
+let autoTimeout = null;
 let autoActive = false;
 let clockTimer = null;
 let isAnalyzing = false;
@@ -127,10 +128,10 @@ function playSignalTone(signal) {
 
         const now = audioCtx.currentTime;
         const notes = signal === 'COMPRA'
-            ? [587.33, 783.99, 1046.5] // arpegio ascendente claro
+            ? [587.33, 783.99, 1046.5]
             : (signal === 'VENTA'
-                ? [523.25, 392.0, 293.66] // descenso grave marcado
-                : [440, 493.88]); // tono suave de espera
+                ? [523.25, 392.0, 293.66]
+                : [440, 493.88]);
 
         notes.forEach((freq, idx) => {
             const osc = audioCtx.createOscillator();
@@ -170,7 +171,7 @@ function calcRsi(closes, period = 14) {
     return 100 - 100 / (1 + avgG / avgL);
 }
 
-// Evaluates ONLY directional signals (COMPRA/VENTA) against a subsequent candle close; ESPERAR is neutra (no infla Doji)
+// Evaluación original al cierre de vela siguiente para señales direccionales
 function evaluatePreviousTrades(trades, pair, tf, latestCandle) {
     if (!latestCandle || !Array.isArray(trades)) return trades;
     return trades.map(t => {
@@ -547,7 +548,7 @@ function syncParamsToUI() {
     document.getElementById('rsiOverboughtInput').value = p.rsiOverbought;
     document.getElementById('candlesCountInput').value = p.candlesCount;
     document.getElementById('rsiWeightInput').value = p.rsiWeight;
-    document.getElementById('autoIntervalSelect').value = String(p.autoIntervalMs);
+    document.getElementById('autoIntervalSelect').value = String(p.autoIntervalMode || 'candle_close');
     document.getElementById('stRsiLabel').textContent = `RSI (${p.rsiPeriod})`;
 
     const sndBtn = document.getElementById('btnSoundToggle');
@@ -575,10 +576,35 @@ function startClock() {
     clockTimer = setInterval(tick, 1000);
 }
 
-function restartAutoTimer() {
+function clearAutoTimers() {
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    if (autoTimeout) { clearTimeout(autoTimeout); autoTimeout = null; }
+}
+
+// Disparo original: alineado al cierre exacto de vela (con margen de cierre de 1.5s para que Twelve Data publique el cierre)
+function restartAutoTimer() {
+    clearAutoTimers();
     if (!autoActive) return;
-    const ms = loadParams().autoIntervalMs || 60000;
+
+    const mode = loadParams().autoIntervalMode || 'candle_close';
+    if (mode === 'candle_close') {
+        const scheduleNextClose = () => {
+            const tf = document.getElementById('tfSelect')?.value || '5min';
+            const sec = tfSeconds(tf);
+            const nowMs = Date.now();
+            const remSec = sec - (Math.floor(nowMs / 1000) % sec);
+            const delayMs = Math.max(250, remSec * 1000 + 1500);
+            autoTimeout = setTimeout(async () => {
+                if (!autoActive) return;
+                await analyzeNow();
+                if (autoActive) scheduleNextClose();
+            }, delayMs);
+        };
+        scheduleNextClose();
+        return;
+    }
+
+    const ms = parseInt(mode, 10) || 60000;
     autoTimer = setInterval(analyzeNow, ms);
 }
 
@@ -692,6 +718,7 @@ window.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem(KEY_TF, e.target.value);
         document.getElementById('heroTf').textContent = e.target.value;
         startClock();
+        restartAutoTimer();
         drawCandlesChart(latestCandles, document.getElementById('pairSelect').value, e.target.value);
     });
     document.getElementById('precisionSelect').addEventListener('change', (e) => {
@@ -714,19 +741,19 @@ window.addEventListener('DOMContentLoaded', () => {
             rsiOverbought: Math.max(55, Math.min(95, parseInt(document.getElementById('rsiOverboughtInput').value, 10) || 70)),
             candlesCount: Math.max(25, Math.min(200, parseInt(document.getElementById('candlesCountInput').value, 10) || 60)),
             rsiWeight: Math.max(0, Math.min(60, parseInt(document.getElementById('rsiWeightInput').value, 10) || 26)),
-            autoIntervalMs: parseInt(document.getElementById('autoIntervalSelect').value, 10) || 60000
+            autoIntervalMode: document.getElementById('autoIntervalSelect').value || 'candle_close'
         };
         saveParams(next);
         syncParamsToUI();
         restartAutoTimer();
-        renderBanner('paramsBanner', `Guardado: RSI(${next.rsiPeriod}) ${next.rsiOversold}/${next.rsiOverbought}, peso ${next.rsiWeight}, ${next.candlesCount} velas.`, 'ok');
+        renderBanner('paramsBanner', `Guardado: RSI(${next.rsiPeriod}) ${next.rsiOversold}/${next.rsiOverbought}, peso ${next.rsiWeight}, disparo: ${next.autoIntervalMode}.`, 'ok');
     });
 
     document.getElementById('btnResetParams').addEventListener('click', () => {
         saveParams({ ...DEFAULT_PARAMS });
         syncParamsToUI();
         restartAutoTimer();
-        renderBanner('paramsBanner', 'Parámetros restaurados a valores por defecto.', 'ok');
+        renderBanner('paramsBanner', 'Parámetros restaurados (disparo al cierre de vela).', 'ok');
     });
 
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
