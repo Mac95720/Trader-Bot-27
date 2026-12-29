@@ -5,7 +5,7 @@ const KEY_PREC = 'bt27_prec_v1';
 const KEY_PARAMS = 'bt27_params_v1';
 const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
-const APP_VERSION = 'v1.5.1';
+const APP_VERSION = 'v1.5.2';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -13,7 +13,7 @@ const DEFAULT_PARAMS = {
     rsiOverbought: 70,
     candlesCount: 60,
     rsiWeight: 26,
-    autoIntervalMode: 'candle_close', // original: dispara al cierre exacto de vela
+    autoIntervalMode: 'candle_close',
     soundEnabled: true,
     vibrationEnabled: true
 };
@@ -171,7 +171,80 @@ function calcRsi(closes, period = 14) {
     return 100 - 100 / (1 + avgG / avgL);
 }
 
-// Evaluación original al cierre de vela siguiente para señales direccionales
+// Lectura puramente descriptiva del histórico y contexto de mercado (NO altera el motor de predicción)
+function renderHeroHistoricalContext(candles, signal) {
+    const badgeEl = document.getElementById('ctxTrendBadge');
+    const ratioEl = document.getElementById('ctxCandleRatio');
+    const volEl = document.getElementById('ctxVolatility');
+    const tapeEl = document.getElementById('heroTape');
+    const forecastEl = document.getElementById('heroForecast');
+    if (!badgeEl || !ratioEl || !volEl || !tapeEl || !forecastEl) return;
+
+    if (!Array.isArray(candles) || candles.length < 4) {
+        badgeEl.className = 'ctx-badge';
+        badgeEl.textContent = 'Histórico: --';
+        ratioEl.textContent = 'Velas: 0/0';
+        volEl.textContent = 'Vol: --';
+        tapeEl.innerHTML = '';
+        forecastEl.textContent = 'Lectura futura esperada: conecta Twelve Data para evaluar tendencia, estructura y cierre probable.';
+        return;
+    }
+
+    const recent = candles.slice(-16);
+    let bullCount = 0, bearCount = 0, dojiCount = 0;
+    const ranges = recent.map(c => Math.max(1e-9, c.high - c.low));
+    const maxRange = Math.max(...ranges);
+
+    tapeEl.innerHTML = recent.map((c, idx) => {
+        const range = Math.max(1e-9, c.high - c.low);
+        const body = Math.abs(c.close - c.open);
+        const isDoji = body / range <= 0.12;
+        const isBull = c.close >= c.open;
+        if (isDoji) dojiCount++;
+        else if (isBull) bullCount++;
+        else bearCount++;
+        const hPct = Math.max(18, Math.min(100, Math.round((range / maxRange) * 100)));
+        const cls = isDoji ? 'doji' : (isBull ? 'bull' : 'bear');
+        const lastCls = idx === recent.length - 1 ? ' last' : '';
+        return `<span class="tape-candle ${cls}${lastCls}" style="height:${hPct}%" title="${c.time || ''}"></span>`;
+    }).join('');
+
+    const closes = candles.map(c => c.close);
+    const shortSma = closes.slice(-6).reduce((a, b) => a + b, 0) / Math.min(6, closes.length);
+    const longSma = closes.slice(-20).reduce((a, b) => a + b, 0) / Math.min(20, closes.length);
+    const slopePct = ((shortSma - longSma) / Math.max(1e-9, longSma)) * 100;
+
+    let trendLabel = 'Lateral';
+    let badgeCls = 'ctx-badge';
+    if (slopePct > 0.04) { trendLabel = 'Alcista'; badgeCls += ' bull'; }
+    else if (slopePct < -0.04) { trendLabel = 'Bajista'; badgeCls += ' bear'; }
+
+    const avgRangePct = (ranges.reduce((a, b) => a + b, 0) / ranges.length / Math.max(1e-9, closes[closes.length - 1])) * 100;
+    const volLabel = avgRangePct > 0.12 ? 'Alta' : (avgRangePct > 0.04 ? 'Media' : 'Baja');
+
+    badgeEl.className = badgeCls;
+    badgeEl.textContent = `Tendencia: ${trendLabel}`;
+    ratioEl.textContent = `Velas ${recent.length}: ${bullCount}▲ / ${bearCount}▼${dojiCount ? ` / ${dojiCount}◈` : ''}`;
+    volEl.textContent = `Vol: ${volLabel}`;
+
+    const last = candles[candles.length - 1];
+    const prev = candles[candles.length - 2];
+    const wickTop = last.high - Math.max(last.open, last.close);
+    const wickBot = Math.min(last.open, last.close) - last.low;
+    const rejection = wickTop > wickBot * 1.5
+        ? 'rechazo superior (presión vendedora)'
+        : (wickBot > wickTop * 1.5 ? 'rechazo inferior (absorción compradora)' : 'cuerpo equilibrado');
+
+    const momentum = last.close >= prev.close ? 'continuidad de cierre' : 'retroceso reciente';
+    const expectedCandle = signal === 'COMPRA'
+        ? 'vela futura con sesgo alcista o mecha de continuación'
+        : (signal === 'VENTA'
+            ? 'vela futura con sesgo bajista o prueba de mínimos'
+            : 'posible vela de transición / pausa por falta de confluencia');
+
+    forecastEl.textContent = `Contexto para vela futura: ${expectedCandle} • ${momentum} y ${rejection}.`;
+}
+
 function evaluatePreviousTrades(trades, pair, tf, latestCandle) {
     if (!latestCandle || !Array.isArray(trades)) return trades;
     return trades.map(t => {
@@ -412,6 +485,7 @@ async function connectAndTestKey() {
         const candles = await fetchCandles(pair, tf, 40, key);
         latestCandles = candles;
         drawCandlesChart(candles, pair, tf);
+        renderHeroHistoricalContext(candles, 'ESPERAR');
         saveKey(key);
         const last = candles[candles.length - 1];
         setConnStatus(true, `Conectado • ${pair} ${last.close}`);
@@ -505,6 +579,7 @@ async function analyzeNow() {
         document.getElementById('heroDetail').textContent = `Score ${score >= 0 ? '+' : ''}${score} (umbral ${threshold}) • RSI(${params.rsiPeriod}) ${rsiVal.toFixed(1)}${note}`;
         document.getElementById('stRsi').textContent = rsiVal.toFixed(1);
         document.getElementById('stPa').textContent = pa.summary;
+        renderHeroHistoricalContext(candles, signal);
 
         setConnStatus(true, `Conectado • ${pair} ${formattedPrice}`);
         renderBanner('connBanner', `✅ Última lectura OK (${last.time} UTC).`, 'ok');
@@ -581,7 +656,6 @@ function clearAutoTimers() {
     if (autoTimeout) { clearTimeout(autoTimeout); autoTimeout = null; }
 }
 
-// Disparo original: alineado al cierre exacto de vela (con margen de cierre de 1.5s para que Twelve Data publique el cierre)
 function restartAutoTimer() {
     clearAutoTimers();
     if (!autoActive) return;
@@ -688,6 +762,7 @@ window.addEventListener('DOMContentLoaded', () => {
     startClock();
     renderStatsAndHistory();
     drawCandlesChart([], 'EUR/USD', '5min');
+    renderHeroHistoricalContext([], 'ESPERAR');
     requestAnimationFrame(drawScannerLoop);
     initPwaControls();
 
@@ -713,6 +788,7 @@ window.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem(KEY_PAIR, e.target.value);
         document.getElementById('heroPair').textContent = e.target.value;
         drawCandlesChart(latestCandles, e.target.value, document.getElementById('tfSelect').value);
+        renderHeroHistoricalContext(latestCandles, document.getElementById('heroAction').textContent);
     });
     document.getElementById('tfSelect').addEventListener('change', (e) => {
         localStorage.setItem(KEY_TF, e.target.value);
@@ -720,6 +796,7 @@ window.addEventListener('DOMContentLoaded', () => {
         startClock();
         restartAutoTimer();
         drawCandlesChart(latestCandles, document.getElementById('pairSelect').value, e.target.value);
+        renderHeroHistoricalContext(latestCandles, document.getElementById('heroAction').textContent);
     });
     document.getElementById('precisionSelect').addEventListener('change', (e) => {
         localStorage.setItem(KEY_PREC, e.target.value);
