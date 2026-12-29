@@ -1,9 +1,33 @@
-# Trader Bot 27 Pro • v1.1.0
+# Trader Bot 27 Pro (v1.5.3 — Android PWA)
 
-Paquete completo listo para probar en Android (PWA) y PC (puente local IQ Option).
+Analizador multi-activo para Android (PWA) con **motor original blindado**, contexto histórico en el **Hero** para apoyar la lectura de la vela futura, RSI configurable, vibración y audio diferenciado.
 
-## Novedades v1.1.0
-- **Identidad propia:** Trader Bot 27 Pro (paleta violeta/cian, claves `bt27_*`).
-- **RSI configurable (5 / 14):** umbrales automáticos 20/80 para RSI(5) y 30/70 para RSI(14).
-- **Posición Apalancada (Solo Aviso de Cierre):** seguimiento de LONG/SHORT, apalancamiento, TP%/SL%, sonido distintivo de cierre, deduplicación por hash en `bt27_lev_alerted_v1` y notificación opcional por Telegram.
-- **Mini panel Webhook PC:** integrado en `index.html` listo para `bridge/bridge.py`.
+## Blindaje del motor original
+* `price-action-engine.js`, cálculo de puntaje/RSI, umbrales de precisión (`rapido`, `balanceado`, `pro`, `quirurgico`), evaluación `ACIERTO` / `FALLO` / `DOJI` y disparo al cierre de vela se mantienen intactos.
+* El bloque de contexto histórico en el Hero (`#heroContext`) es de lectura y apoyo visual; no altera el score ni la señal emitida.
+
+## Novedades de la v1.5.3
+* **Nuevo ícono diferenciador (`app/icon.svg`):** radar/escáner cuantitativo con vela central, anillo punteado y curva de impulso para distinguirlo de otros proyectos.
+* **Documentación `README.md`** incluida en el paquete.
+
+## Contexto histórico en el Hero
+* **Cinta de velas (`#heroTape`):** últimas 16 velas coloreadas por cuerpo y altura relativa, con borde resaltado en la última cerrada.
+* **Tendencia y conteo:** comparación de medias cortas (6) vs. largas (20) (`Alcista`, `Bajista`, `Lateral`) y balance `▲ / ▼ / ◈`.
+* **Volatilidad:** rango porcentual promedio (`Baja`, `Media`, `Alta`).
+* **Lectura de vela futura:** combina señal, momento y rechazo por mechas.
+
+## Estructura del paquete
+* `README.md`
+* `app/index.html`
+* `app/styles.css`
+* `app/app.js`
+* `app/price-action-engine.js`
+* `app/manifest.json`
+* `app/sw.js`
+* `app/icon.svg`
+
+## Instalación en Android (Chrome)
+1. Descomprime el ZIP y aloja la carpeta `app/` en un servidor local o HTTPS (por ejemplo, GitHub Pages o servidor estático).
+2. Abre la URL en Chrome para Android.
+3. Toca **Instalar App** o el menú `⋮` → **Instalar aplicación**.
+4. Ingresa tu API Key de Twelve Data en **🔑 API Key de Twelve Data** y toca **Conectar y probar**.

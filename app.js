@@ -5,7 +5,7 @@ const KEY_PREC = 'bt27_prec_v1';
 const KEY_PARAMS = 'bt27_params_v1';
 const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
-const APP_VERSION = 'v1.5.2';
+const APP_VERSION = 'v1.5.3';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
