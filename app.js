@@ -4,6 +4,7 @@ const KEY_TF = 'bt27_tf_v1';
 const KEY_PREC = 'bt27_prec_v1';
 const KEY_PARAMS = 'bt27_params_v1';
 const KEY_TRADES = 'bt27_trades_v1';
+const APP_VERSION = 'v1.3.0';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -27,6 +28,7 @@ let autoTimer = null;
 let autoActive = false;
 let clockTimer = null;
 let isAnalyzing = false;
+let deferredInstallPrompt = null;
 
 function tfSeconds(tf) {
     return ({ '1min': 60, '5min': 300, '15min': 900, '1h': 3600 })[tf] || 300;
@@ -190,7 +192,7 @@ function renderHistory() {
         return;
     }
     listEl.innerHTML = trades.slice(0, 15).map(t =>
-        `<div class="hist-item"><span><strong>${t.signal}</strong> • ${t.pair} (${t.tf}, RSI ${t.rsiPeriod})</span><span>${t.rsi} • ${t.candleTime}</span></div>`
+        `<div class="hist-item"><span><strong>${t.signal}</strong> • ${t.pair} (${t.tf}, RSI ${t.rsiPeriod})</span><span>${t.conf}% • ${t.candleTime}</span></div>`
     ).join('');
 }
 
@@ -232,8 +234,18 @@ async function analyzeNow() {
         else if (rsiVal >= params.rsiOverbought) score -= params.rsiWeight;
 
         const threshold = PRECISION_THRESHOLDS[prec] || 38;
-        const signal = score >= threshold ? 'COMPRA' : (score <= -threshold ? 'VENTA' : 'ESPERAR');
         const confidence = Math.min(98, Math.max(15, Math.round((Math.abs(score) / Math.max(1, threshold)) * 65)));
+
+        let signal = 'ESPERAR';
+        let note = '';
+        if (score >= threshold) {
+            signal = 'COMPRA';
+        } else if (score <= -threshold) {
+            signal = 'VENTA';
+        } else if (confidence >= 50 && Math.abs(score) >= 12) {
+            signal = score > 0 ? 'COMPRA' : 'VENTA';
+            note = ' (señal moderada ≥50%)';
+        }
 
         const hero = document.getElementById('signalHero');
         hero.className = 'signal-hero ' + (signal === 'COMPRA' ? 'state-buy' : (signal === 'VENTA' ? 'state-sell' : 'state-wait'));
@@ -241,7 +253,7 @@ async function analyzeNow() {
         document.getElementById('heroPrice').textContent = last.close.toFixed(last.close < 10 ? 5 : 2);
         document.getElementById('heroScore').textContent = `${confidence}%`;
         document.getElementById('heroBar').style.width = `${confidence}%`;
-        document.getElementById('heroDetail').textContent = `Score ${score >= 0 ? '+' : ''}${score} (umbral ${threshold}) • RSI(${params.rsiPeriod}) ${rsiVal.toFixed(1)}`;
+        document.getElementById('heroDetail').textContent = `Score ${score >= 0 ? '+' : ''}${score} (umbral ${threshold}) • RSI(${params.rsiPeriod}) ${rsiVal.toFixed(1)}${note}`;
         document.getElementById('stRsi').textContent = rsiVal.toFixed(1);
         document.getElementById('stPa').textContent = pa.summary;
 
@@ -255,6 +267,7 @@ async function analyzeNow() {
             signal,
             rsiPeriod: params.rsiPeriod,
             rsi: rsiVal.toFixed(1),
+            conf: confidence,
             candleTime: last.time
         });
         saveTrades(trades);
@@ -306,9 +319,86 @@ function restartAutoTimer() {
     autoTimer = setInterval(analyzeNow, ms);
 }
 
+function initPwaControls() {
+    const statusEl = document.getElementById('installStatus');
+    const verEl = document.getElementById('versionStatusText');
+    const installBtn = document.getElementById('btnInstallApp');
+    const uninstallBtn = document.getElementById('btnUninstallApp');
+    const checkBtn = document.getElementById('btnCheckUpdate');
+    const purgeBtn = document.getElementById('btnPurgeCache');
+    const installTip = document.getElementById('installTip');
+    const uninstallTip = document.getElementById('uninstallTip');
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (statusEl) {
+        statusEl.textContent = isStandalone ? 'Instalada en pantalla completa' : 'Úsala como app en pantalla completa';
+    }
+    if (verEl) verEl.textContent = `Versión instalada: ${APP_VERSION}`;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installTip) installTip.hidden = true;
+    });
+
+    installBtn?.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice.catch(() => {});
+            deferredInstallPrompt = null;
+        } else if (installTip) {
+            installTip.hidden = !installTip.hidden;
+        }
+    });
+
+    uninstallBtn?.addEventListener('click', () => {
+        if (uninstallTip) uninstallTip.hidden = !uninstallTip.hidden;
+    });
+
+    checkBtn?.addEventListener('click', async () => {
+        if (verEl) verEl.textContent = 'Verificando actualización...';
+        try {
+            if ('serviceWorker' in navigator) {
+                const reg = await navigator.serviceWorker.getRegistration();
+                if (reg) {
+                    await reg.update();
+                    if (reg.waiting) {
+                        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                        window.location.reload();
+                        return;
+                    }
+                }
+            }
+            const res = await fetch(`./manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+            if (res.ok) {
+                if (verEl) verEl.textContent = `Al día (${APP_VERSION})`;
+            } else if (verEl) {
+                verEl.textContent = `Versión instalada: ${APP_VERSION}`;
+            }
+        } catch (e) {
+            if (verEl) verEl.textContent = `Sin conexión para verificar (${APP_VERSION})`;
+        }
+    });
+
+    purgeBtn?.addEventListener('click', async () => {
+        try {
+            if ('caches' in window) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+            }
+            if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(r => r.unregister()));
+            }
+        } catch (e) {}
+        window.location.reload();
+    });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     startClock();
     renderHistory();
+    initPwaControls();
 
     try {
         const pair = localStorage.getItem(KEY_PAIR);

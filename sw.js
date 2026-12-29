@@ -1,4 +1,4 @@
-const CACHE_NAME = 'trader-bot-27-pro-v1.2.0';
+const CACHE_NAME = 'trader-bot-27-pro-v1.3.0';
 const ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,12 @@ self.addEventListener('activate', (event) => {
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
