@@ -7,7 +7,7 @@ const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
 const KEY_SNAP = 'bt27_last_snap_v1';
 const KEY_ENGINE_MODE = 'bt27_engine_mode_v1';
-const APP_VERSION = 'v1.6.6';
+const APP_VERSION = 'v1.6.8';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -41,6 +41,9 @@ let isAnalyzing = false;
 let manualCountdownSec = 0;
 let manualCountdownTimer = null;
 let wasTimerAtZero = false;
+let lastCandleCloseTime = null;
+let manualScheduledTimer = null;
+let manualScheduledRemaining = 0;
 let deferredInstallPrompt = null;
 
 let latestCandles = [];
@@ -424,32 +427,59 @@ function renderStatsAndHistory() {
     }).join('');
 }
 
+function clearScheduledManualAnalysis() {
+    if (manualScheduledTimer) {
+        clearInterval(manualScheduledTimer);
+        manualScheduledTimer = null;
+    }
+    manualScheduledRemaining = 0;
+}
+
+function getSecondsToCandleClose() {
+    const tf = document.getElementById('tfSelect')?.value || '5min';
+    const sec = tfSeconds(tf);
+    const nowMs = Date.now();
+    const remSec = sec - (Math.floor(nowMs / 1000) % sec);
+    const leadSec = Math.min(2, Math.max(1, Math.floor(sec * 0.15)));
+    let targetSec = remSec - leadSec;
+    if (targetSec <= 0) targetSec = remSec;
+    return Math.max(1, targetSec);
+}
+
+function scheduleManualCandleAnalysis() {
+    if (manualScheduledTimer || isAnalyzing || autoActive) return;
+    const locks = loadLocks();
+    if (locks.analyzeLocked) return;
+
+    manualScheduledRemaining = getSecondsToCandleClose();
+    applyLocksToUI();
+
+    manualScheduledTimer = setInterval(async () => {
+        manualScheduledRemaining = Math.max(0, manualScheduledRemaining - 1);
+        updateAnalyzeButtonLabel();
+        if (manualScheduledRemaining <= 0) {
+            clearInterval(manualScheduledTimer);
+            manualScheduledTimer = null;
+            applyLocksToUI();
+            if (!autoActive) {
+                await analyzeNow();
+            }
+        }
+    }, 1000);
+}
+
 function updateAnalyzeButtonLabel() {
     const lbl = document.getElementById('btnAnalyzeText');
     if (!lbl) return;
     if (isAnalyzing) {
         lbl.textContent = 'Analizando...';
-    } else if (manualCountdownSec > 0) {
-        lbl.textContent = `Analizar en ${manualCountdownSec}s`;
+    } else if (autoActive) {
+        lbl.textContent = 'Auto activo';
+    } else if (manualScheduledRemaining > 0) {
+        lbl.textContent = `Disparo en ${manualScheduledRemaining}s`;
     } else {
         lbl.textContent = 'Analizar vela actual';
     }
-}
-
-function startManualButtonCountdown(seconds = 5) {
-    manualCountdownSec = Math.max(1, parseInt(seconds, 10) || 5);
-    updateAnalyzeButtonLabel();
-    applyLocksToUI();
-    if (manualCountdownTimer) clearInterval(manualCountdownTimer);
-    manualCountdownTimer = setInterval(() => {
-        manualCountdownSec = Math.max(0, manualCountdownSec - 1);
-        updateAnalyzeButtonLabel();
-        applyLocksToUI();
-        if (manualCountdownSec <= 0) {
-            clearInterval(manualCountdownTimer);
-            manualCountdownTimer = null;
-        }
-    }, 1000);
 }
 
 function applyLocksToUI() {
@@ -460,8 +490,8 @@ function applyLocksToUI() {
     const btnLockReset = document.getElementById('btnLockReset');
 
     if (btnAnalyze) {
-        btnAnalyze.disabled = isAnalyzing || locks.analyzeLocked || manualCountdownSec > 0;
-        btnAnalyze.classList.toggle('locked', locks.analyzeLocked);
+        btnAnalyze.disabled = isAnalyzing || locks.analyzeLocked || autoActive || manualScheduledRemaining > 0;
+        btnAnalyze.classList.toggle('locked', locks.analyzeLocked || autoActive || manualScheduledRemaining > 0);
     }
     updateAnalyzeButtonLabel();
     if (btnLockAnalyze) {
@@ -833,11 +863,7 @@ function startClock() {
         const rem = sec - (Math.floor(Date.now() / 1000) % sec);
         document.getElementById('candleTimer').textContent =
             `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
-        const atZero = rem === sec;
-        if (atZero && !wasTimerAtZero) {
-            startManualButtonCountdown(5);
-        }
-        wasTimerAtZero = atZero;
+        wasTimerAtZero = (rem === sec);
     };
     tick();
     clockTimer = setInterval(tick, 1000);
@@ -1117,17 +1143,23 @@ window.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btnConnect').addEventListener('click', connectAndTestKey);
     document.getElementById('btnClearKey').addEventListener('click', clearApiKey);
-    document.getElementById('btnAnalyze').addEventListener('click', analyzeNow);
+    document.getElementById('btnAnalyze').addEventListener('click', scheduleManualCandleAnalysis);
     document.getElementById('btnResetStats').addEventListener('click', () => {
         if (loadLocks().resetLocked) return;
+        clearScheduledManualAnalysis();
         saveTrades([]);
         renderStatsAndHistory();
+        applyLocksToUI();
     });
 
     document.getElementById('btnAuto').addEventListener('click', (e) => {
         autoActive = !autoActive;
+        if (autoActive) {
+            clearScheduledManualAnalysis();
+        }
         e.currentTarget.classList.toggle('on', autoActive);
         e.currentTarget.textContent = autoActive ? 'Auto: ON' : 'Auto: OFF';
+        applyLocksToUI();
         restartAutoTimer();
     });
 
