@@ -16,7 +16,7 @@
       <h1>Trader Bot 27 Pro <span class="pill-v">Vanilla PWA</span></h1>
       <p id="connStatus">Sin conectar a Twelve Data</p>
     </div>
-    <div class="countdown" id="candleTimer">--:--</div>
+    <div style="display:flex;gap:8px;align-items:center;"><div class="quota-pill" id="quotaPill">0/8 min • 0/800 día</div><div class="countdown" id="candleTimer">--:--</div></div>
   </header>
 
   <section class="card decision-card">
@@ -94,7 +94,7 @@
   <section class="card">
     <div class="card-head">
       <span>📡 Radar Forex & Horarios (Chile / Banca / OTC)</span>
-      <button type="button" id="btnScan" class="btn mini">↻ Escanear</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" id="btnRadarBg" class="btn mini">Radar Auto: OFF</button><button type="button" id="btnScan" class="btn mini">↻ Rotar 1 par</button></div>
     </div>
     <div id="radarList" class="list"></div>
   </section>

@@ -1,5 +1,5 @@
 import { FOREX_WATCHLIST, getMarketInfo } from './markets.js';
-import { fetchTimeSeries } from './twelvedata.js';
+import { fetchTimeSeries, getQuotaStatus, testTwelveDataConnection } from './twelvedata.js';
 import { runMultiStrategyEngine } from './consensus.js';
 import { loadAuditLog, recordPrediction, settlePredictions } from './audit.js';
 
@@ -7,7 +7,11 @@ const KEY_API = 'tb27_td_key_v1';
 let sessionId = 0;
 let runningManual = false;
 let runningAuto = false;
+let radarAuto = false;
+let radarCursor = 0;
+let radarCache = new Map();
 let loopTimer = null;
+let radarTimer = null;
 let clockTimer = null;
 let switchTimer = null;
 let pendingSwitch = null;
@@ -20,6 +24,17 @@ function getApiKey() {
   return (localStorage.getItem(KEY_API) || '').trim();
 }
 
+function renderQuota() {
+  const q = getQuotaStatus();
+  const el = document.getElementById('quotaPill');
+  if (!el) return;
+  if (q.cooldownSec > 0) {
+    el.textContent = `Pausa ${q.cooldownSec}s • ${q.usedDay}/${q.maxDay} día`;
+  } else {
+    el.textContent = `${q.usedMin}/${q.maxMin} min • ${q.usedDay}/${q.maxDay} día`;
+  }
+}
+
 function populatePairs() {
   const sel = document.getElementById('pairSelect');
   sel.innerHTML = FOREX_WATCHLIST.map((p) => `<option value="${p}">${p}</option>`).join('');
@@ -29,9 +44,11 @@ function populatePairs() {
 function syncButtons() {
   const btnManual = document.getElementById('btnManual');
   const btnAuto = document.getElementById('btnAuto');
+  const btnRadarBg = document.getElementById('btnRadarBg');
   btnManual.disabled = runningAuto;
   btnAuto.classList.toggle('active', runningAuto);
   btnAuto.textContent = runningAuto ? '⚡ Análisis automático: ON' : '⚡ Análisis automático: OFF';
+  if (btnRadarBg) btnRadarBg.textContent = radarAuto ? 'Radar Auto: ON' : 'Radar Auto: OFF';
 }
 
 function clearCycleTimers() {
@@ -117,31 +134,20 @@ function confirmSwitch() {
   runOnce(true);
 }
 
-async function scanRadar() {
-  const key = getApiKey();
-  const tf = document.getElementById('tfSelect').value;
+function renderRadarRows() {
   const list = document.getElementById('radarList');
-  if (!key) {
-    list.innerHTML = FOREX_WATCHLIST.map((p) => {
-      const m = getMarketInfo(p);
-      return `<div class="row-item"><strong>${p}</strong><span class="badge ${m.cls}">${m.label}</span></div>`;
-    }).join('');
-    return;
-  }
-
-  const rows = [];
-  for (const pair of FOREX_WATCHLIST) {
+  const rows = FOREX_WATCHLIST.map((pair) => {
     const market = getMarketInfo(pair);
-    try {
-      const candles = await fetchTimeSeries(pair, tf, 120, key, 25000);
-      const res = runMultiStrategyEngine({ candles, pair, tf, auditHistory: loadAuditLog() });
-      const score = res.attractiveness + (market.status === 'ABIERTO' ? 15 : 0);
-      rows.push({ pair, market, score, ...res });
-    } catch {
-      rows.push({ pair, market, score: -1, decision: '--', confidence: 0 });
-    }
-  }
-  rows.sort((a, b) => b.score - a.score);
+    const cached = radarCache.get(pair);
+    return {
+      pair,
+      market,
+      score: cached ? cached.score : -1,
+      decision: cached ? cached.decision : 'EN ESPERA',
+      confidence: cached ? cached.confidence : 0
+    };
+  }).sort((a, b) => b.score - a.score);
+
   const top = rows[0];
   if (top && top.score >= 0) {
     document.getElementById('suggestedVal').textContent = `${top.pair} (${top.confidence}%)`;
@@ -150,9 +156,47 @@ async function scanRadar() {
       offerSwitch(top, curPair);
     }
   }
+
   list.innerHTML = rows.map((r) =>
     `<div class="row-item"><span><strong>${r.pair}</strong> • <span class="badge ${r.market.cls}">${r.market.status}</span></span><span>${r.decision} ${r.confidence ? r.confidence + '%' : ''}</span></div>`
   ).join('');
+}
+
+async function scanRadarOnePair() {
+  const key = getApiKey();
+  renderQuota();
+  if (!key) {
+    renderRadarRows();
+    return;
+  }
+  const quota = getQuotaStatus();
+  if (!quota.canRequest || quota.usedMin >= 6) {
+    renderRadarRows();
+    return;
+  }
+
+  const tf = document.getElementById('tfSelect').value;
+  const pair = FOREX_WATCHLIST[radarCursor % FOREX_WATCHLIST.length];
+  radarCursor += 1;
+  const market = getMarketInfo(pair);
+
+  try {
+    const candles = await fetchTimeSeries(pair, tf, 90, key, {
+      ttlMs: 180000,
+      timeoutMs: 10000,
+      priority: 'radar'
+    });
+    const res = runMultiStrategyEngine({ candles, pair, tf, auditHistory: loadAuditLog() });
+    radarCache.set(pair, {
+      score: res.attractiveness + (market.status === 'ABIERTO' ? 15 : 0),
+      decision: res.decision,
+      confidence: res.confidence
+    });
+  } catch (err) {
+    radarCache.set(pair, { score: -1, decision: 'PAUSA', confidence: 0 });
+  }
+  renderQuota();
+  renderRadarRows();
 }
 
 async function runOnce(isAutoTrigger = false) {
@@ -173,7 +217,12 @@ async function runOnce(isAutoTrigger = false) {
   }
 
   try {
-    const candles = await fetchTimeSeries(pair, tf, 210, key, 8000);
+    const candles = await fetchTimeSeries(pair, tf, 210, key, {
+      ttlMs: 25000,
+      timeoutMs: 10000,
+      priority: 'live'
+    });
+    renderQuota();
     if (mySession !== sessionId) return;
 
     const prev = candles[candles.length - 2];
@@ -199,6 +248,13 @@ async function runOnce(isAutoTrigger = false) {
     document.getElementById('explainBox').textContent = res.explanation;
     document.getElementById('connStatus').textContent = `Conectado • Sesión #${mySession}`;
 
+    radarCache.set(pair, {
+      score: res.attractiveness + (market.status === 'ABIERTO' ? 15 : 0),
+      decision: res.decision,
+      confidence: res.confidence
+    });
+    renderRadarRows();
+
     drawChart(candles, pair, tf);
     recordPrediction({
       sessionId: mySession,
@@ -213,16 +269,25 @@ async function runOnce(isAutoTrigger = false) {
     renderAudit();
 
     if (runningAuto || isAutoTrigger) {
-      const rem = (tfSeconds(tf) - (Math.floor(Date.now() / 1000) % tfSeconds(tf))) * 1000;
+      const sec = tfSeconds(tf);
+      const remMs = (sec - (Math.floor(Date.now() / 1000) % sec)) * 1000;
+      const nextDelay = Math.max(30000, Math.min(120000, remMs));
       loopTimer = setTimeout(() => {
         if (mySession === sessionId && runningAuto) {
-          scanRadar();
           runOnce(true);
         }
-      }, Math.min(25000, Math.max(6000, rem)));
+      }, nextDelay);
     }
   } catch (err) {
+    renderQuota();
     document.getElementById('connStatus').textContent = `Error: ${err.message}`;
+  }
+}
+
+function configureRadarTimer() {
+  if (radarTimer) { clearInterval(radarTimer); radarTimer = null; }
+  if (radarAuto) {
+    radarTimer = setInterval(scanRadarOnePair, 35000);
   }
 }
 
@@ -234,14 +299,16 @@ function startClock() {
     const rem = sec - (Math.floor(Date.now() / 1000) % sec);
     document.getElementById('candleTimer').textContent =
       `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+    renderQuota();
   }, 1000);
 }
 
 window.addEventListener('DOMContentLoaded', () => {
   populatePairs();
   startClock();
+  renderQuota();
   renderAudit();
-  scanRadar();
+  renderRadarRows();
 
   const savedKey = getApiKey();
   if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
@@ -257,13 +324,21 @@ window.addEventListener('DOMContentLoaded', () => {
     runningAuto = !runningAuto;
     isolateCycle(runningAuto ? 'Modo automático activado (manual deshabilitado).' : 'Modo automático desactivado (manual habilitado).');
     if (runningAuto) {
-      scanRadar();
       runOnce(true);
     }
   });
 
+  document.getElementById('btnRadarBg').addEventListener('click', () => {
+    radarAuto = !radarAuto;
+    syncButtons();
+    configureRadarTimer();
+    if (radarAuto) scanRadarOnePair();
+  });
+
   document.getElementById('btnStop').addEventListener('click', () => {
     runningAuto = false;
+    radarAuto = false;
+    configureRadarTimer();
     cancelSwitch();
     isolateCycle('Análisis detenido.');
   });
@@ -280,17 +355,26 @@ window.addEventListener('DOMContentLoaded', () => {
     if (runningAuto || runningManual) runOnce(runningAuto);
   });
 
-  document.getElementById('btnScan').addEventListener('click', scanRadar);
+  document.getElementById('btnScan').addEventListener('click', scanRadarOnePair);
   document.getElementById('btnConfirmSwitch').addEventListener('click', confirmSwitch);
   document.getElementById('btnCancelSwitch').addEventListener('click', cancelSwitch);
 
-  document.getElementById('btnSaveKey').addEventListener('click', () => {
+  document.getElementById('btnSaveKey').addEventListener('click', async () => {
     const val = document.getElementById('apiKeyInput').value.trim();
-    if (!val) return;
+    if (!val) {
+      document.getElementById('apiMsg').textContent = 'Pega tu API Key antes de conectar.';
+      return;
+    }
     localStorage.setItem(KEY_API, val);
-    document.getElementById('apiMsg').textContent = 'API Key guardada localmente.';
-    scanRadar();
-    runOnce(runningAuto);
+    document.getElementById('apiMsg').textContent = 'Probando conexión con Twelve Data...';
+    document.getElementById('connStatus').textContent = 'Probando API Key...';
+    const check = await testTwelveDataConnection(val);
+    document.getElementById('apiMsg').textContent = check.message;
+    document.getElementById('connStatus').textContent = check.ok ? check.message : `Error: ${check.message}`;
+    renderQuota();
+    if (check.ok) {
+      await runOnce(runningAuto);
+    }
   });
 
   document.getElementById('btnClearKey').addEventListener('click', () => {
