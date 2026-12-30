@@ -1,44 +1,45 @@
-const CACHE_NAME = 'trader-bot-27-pro-v1.6.11';
+const CACHE_NAME = 'trader-bot-27-pro-v1';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './app.js',
-  './price-action-engine.js',
   './manifest.json',
-  './icon.svg'
+  './icon.svg',
+  './src/data/markets.js',
+  './src/data/twelvedata.js',
+  './src/engine/indicators.js',
+  './src/engine/priceAction.js',
+  './src/engine/candles.js',
+  './src/engine/stats.js',
+  './src/engine/consensus.js',
+  './src/engine/worker.js',
+  './src/engine/audit.js',
+  './src/ui/app.js'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
   self.skipWaiting();
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const url = new URL(event.request.url);
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
-  event.respondWith(
-    fetch(event.request)
+  e.respondWith(
+    fetch(e.request)
       .then((res) => {
         const copy = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        caches.open(CACHE_NAME).then((c) => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(event.request) || caches.match('./index.html'))
+      .catch(() => caches.match(e.request) || caches.match('./index.html'))
   );
 });
