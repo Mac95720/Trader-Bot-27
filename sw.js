@@ -1,20 +1,20 @@
-const CACHE_NAME = 'trader-bot-27-pro-v1';
+const CACHE_NAME = 'trader-bot-27-pro-root-v4';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
   './icon.svg',
-  './src/data/markets.js',
-  './src/data/twelvedata.js',
-  './src/engine/indicators.js',
-  './src/engine/priceAction.js',
-  './src/engine/candles.js',
-  './src/engine/stats.js',
-  './src/engine/consensus.js',
-  './src/engine/worker.js',
-  './src/engine/audit.js',
-  './src/ui/app.js'
+  './markets.js',
+  './twelvedata.js',
+  './audit.js',
+  './candles.js',
+  './consensus.js',
+  './indicators.js',
+  './priceAction.js',
+  './stats.js',
+  './worker.js',
+  './app.js'
 ];
 
 self.addEventListener('install', (e) => {
