@@ -47,8 +47,9 @@
         const isBull = cur.close >= cur.open;
         const prevBull = prev.close >= prev.open;
 
-        if (bodyRatio <= 0.12) {
-            patterns.push('Doji (indecisión)');
+        const minBodyNoise = Math.max(1e-9, cur.close * 0.00004);
+        if (bodyRatio <= 0.06 && body <= minBodyNoise * 2.2) {
+            patterns.push('Doji estricto');
         } else if (lowerRatio >= 0.45 && lowerWick >= body * 1.6) {
             score += isBull ? 12 : 6;
             patterns.push(isBull ? 'Martillo alcista' : 'Pin bar alcista');

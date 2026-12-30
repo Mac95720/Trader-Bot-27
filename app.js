@@ -7,7 +7,7 @@ const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
 const KEY_SNAP = 'bt27_last_snap_v1';
 const KEY_ENGINE_MODE = 'bt27_engine_mode_v1';
-const APP_VERSION = 'v1.6.9';
+const APP_VERSION = 'v1.6.11';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -45,6 +45,7 @@ let lastCandleCloseTime = null;
 let manualScheduledTimer = null;
 let manualScheduledRemaining = 0;
 let confirmCloseTimer = null;
+let confirmNextCloseTimer = null;
 let deferredInstallPrompt = null;
 
 let latestCandles = [];
@@ -232,7 +233,7 @@ function calcCandleStreak(candles) {
     for (let i = candles.length - 1; i >= 0; i--) {
         const c = candles[i];
         const range = Math.max(1e-9, c.high - c.low);
-        const isDoji = Math.abs(c.close - c.open) / range <= 0.12;
+        const isDoji = (Math.abs(c.close - c.open) / range <= 0.06) && (Math.abs(c.close - c.open) <= Math.max(1e-9, c.close * 0.00004));
         if (isDoji) break;
         const d = c.close >= c.open ? 1 : -1;
         if (dir === 0) { dir = d; count = 1; }
@@ -308,7 +309,7 @@ function renderHeroHistoricalContext(candles, signal) {
     tapeEl.innerHTML = recent.map((c, idx) => {
         const range = Math.max(1e-9, c.high - c.low);
         const body = Math.abs(c.close - c.open);
-        const isDoji = body / range <= 0.12;
+        const isDoji = (body / range <= 0.06) && (body <= Math.max(1e-9, c.close * 0.00004));
         const isBull = c.close >= c.open;
         if (isDoji) dojiCount++;
         else if (isBull) bullCount++;
@@ -386,12 +387,17 @@ function evaluatePreviousTrades(trades, pair, tf, latestCandle) {
         const close = Number(latestCandle.close || 0);
         if (!entry || !close) return t;
 
-        const diffPct = Math.abs((close - entry) / entry) * 100;
-        if (diffPct < 0.008) {
-            return { ...t, status: 'DOJI', evalPrice: close };
+        const diffAbs = Math.abs(close - entry);
+        const diffPct = (diffAbs / entry) * 100;
+        const tfDojiPct = ({ '1min': 0.0025, '5min': 0.0045, '15min': 0.007, '1h': 0.012 })[tf] || 0.0045;
+        const minPipNoise = entry < 10 ? 0.00003 : 0.02;
+        const isTrueDoji = (diffPct < tfDojiPct) && (diffAbs <= Math.max(minPipNoise, entry * (tfDojiPct / 100)));
+
+        if (isTrueDoji) {
+            return { ...t, status: 'DOJI', evalPrice: close, deltaPts: close - entry };
         }
         const won = (t.signal === 'COMPRA' && close > entry) || (t.signal === 'VENTA' && close < entry);
-        return { ...t, status: won ? 'ACIERTO' : 'FALLO', evalPrice: close };
+        return { ...t, status: won ? 'ACIERTO' : 'FALLO', evalPrice: close, deltaPts: close - entry };
     });
 }
 
@@ -425,7 +431,11 @@ function renderStatsAndHistory() {
     }
     listEl.innerHTML = trades.slice(0, 15).map(t => {
         const badge = t.status ? ` [${t.status}]` : '';
-        return `<div class="hist-item"><span><strong>${t.signal}</strong>${badge} • ${t.pair} (${t.tf})</span><span>${t.conf}% • ${t.candleTime}</span></div>`;
+        const dec = Number(t.refClosePrice || 0) < 10 ? 5 : 2;
+        const deltaTxt = (typeof t.deltaPts === 'number' && Number.isFinite(t.deltaPts))
+            ? ` • ${t.deltaPts >= 0 ? '+' : ''}${t.deltaPts.toFixed(dec)}`
+            : '';
+        return `<div class="hist-item"><span><strong>${t.signal}</strong>${badge} • ${t.pair} (${t.tf})${deltaTxt}</span><span>${t.conf}% • ${t.candleTime}</span></div>`;
     }).join('');
 }
 
@@ -712,6 +722,78 @@ function clearConfirmCloseTimer() {
         clearTimeout(confirmCloseTimer);
         confirmCloseTimer = null;
     }
+    if (confirmNextCloseTimer) {
+        clearTimeout(confirmNextCloseTimer);
+        confirmNextCloseTimer = null;
+    }
+}
+
+function applyConfirmedCandleToHeroAndSnap(pair, tf, candle, dec, suffixLabel) {
+    const realClose = Number(candle.close);
+    if (!Number.isFinite(realClose) || realClose <= 0) return realClose;
+    const realPriceFmt = realClose.toFixed(dec);
+    const priceEl = document.getElementById('heroPrice');
+    if (priceEl) priceEl.textContent = realPriceFmt;
+    const detEl = document.getElementById('heroDetail');
+    if (detEl) {
+        const cleaned = detEl.textContent.replace(/ • (Cierre real TD|Cierre t\+1 TD): [0-9.]+/g, '');
+        detEl.textContent = `${cleaned} • ${suffixLabel}: ${realPriceFmt}`;
+    }
+    const snap = loadLastSnap();
+    if (snap && snap.pair === pair && snap.tf === tf) {
+        snap.price = realPriceFmt;
+        snap.time = candle.time;
+        snap.candles = latestCandles;
+        saveLastSnap(snap);
+    }
+    return realClose;
+}
+
+function scheduleNextCandleEvaluation(pair, tf, key, signalCandleTime, dec) {
+    if (confirmNextCloseTimer) {
+        clearTimeout(confirmNextCloseTimer);
+        confirmNextCloseTimer = null;
+    }
+    const sec = tfSeconds(tf);
+    const nowMs = Date.now();
+    const remMs = (sec - (Math.floor(nowMs / 1000) % sec)) * 1000;
+    const waitNextMs = Math.max(2500, remMs + sec * 1000 + 2500);
+
+    confirmNextCloseTimer = setTimeout(async () => {
+        confirmNextCloseTimer = null;
+        if (!key) return;
+        try {
+            const params = loadParams();
+            const nextCandles = await fetchCandles(pair, tf, Math.max(20, params.candlesCount), key);
+            if (!Array.isArray(nextCandles) || nextCandles.length < 2) return;
+
+            const tPlusOne = nextCandles[nextCandles.length - 2] || nextCandles[nextCandles.length - 1];
+            const realNextClose = Number(tPlusOne.close);
+            if (!Number.isFinite(realNextClose) || realNextClose <= 0) return;
+
+            latestCandles = nextCandles;
+            liveTickOffset = 0;
+            applyConfirmedCandleToHeroAndSnap(pair, tf, tPlusOne, dec, 'Cierre t+1 TD');
+
+            let trades = loadTrades();
+            trades = trades.map(t => {
+                if (t.pair === pair && t.tf === tf && t.candleTime === signalCandleTime && t.closeConfirmed === false) {
+                    const baseCandle = nextCandles.find(c => c.time === signalCandleTime);
+                    if (baseCandle && Number(baseCandle.close) > 0) {
+                        return { ...t, refClosePrice: Number(baseCandle.close), closeConfirmed: true };
+                    }
+                }
+                return t;
+            });
+            trades = evaluatePreviousTrades(trades, pair, tf, tPlusOne);
+            saveTrades(trades);
+            renderStatsAndHistory();
+            drawCandlesChart(nextCandles, pair, tf);
+            renderBanner('connBanner', `✅ Cierre t+1 confirmado (${tPlusOne.time} UTC @ ${realNextClose.toFixed(dec)}). Resultado real registrado.`, 'ok');
+        } catch (err) {
+            console.warn('No se pudo confirmar cierre t+1:', err.message);
+        }
+    }, waitNextMs);
 }
 
 function scheduleRealCloseConfirmation(pair, tf, key, signal, candleTimeAtShot, dec) {
@@ -719,7 +801,6 @@ function scheduleRealCloseConfirmation(pair, tf, key, signal, candleTimeAtShot, 
     const sec = tfSeconds(tf);
     const nowMs = Date.now();
     const remMs = (sec - (Math.floor(nowMs / 1000) % sec)) * 1000;
-    // Esperar a que termine la vela + ~2.2 s para que Twelve Data consolide el cierre efectivo
     const waitMs = Math.max(2200, Math.min(6000, remMs + 2200));
 
     confirmCloseTimer = setTimeout(async () => {
@@ -730,28 +811,13 @@ function scheduleRealCloseConfirmation(pair, tf, key, signal, candleTimeAtShot, 
             const closedCandles = await fetchCandles(pair, tf, Math.max(20, params.candlesCount), key);
             if (!Array.isArray(closedCandles) || closedCandles.length < 2) return;
 
-            let refCandle = closedCandles.find(c => c.time === candleTimeAtShot) || closedCandles[closedCandles.length - 2] || closedCandles[closedCandles.length - 1];
+            const refCandle = closedCandles.find(c => c.time === candleTimeAtShot) || closedCandles[closedCandles.length - 2] || closedCandles[closedCandles.length - 1];
             const realClose = Number(refCandle.close);
             if (!Number.isFinite(realClose) || realClose <= 0) return;
 
-            const realPriceFmt = realClose.toFixed(dec);
             latestCandles = closedCandles;
             liveTickOffset = 0;
-
-            const priceEl = document.getElementById('heroPrice');
-            if (priceEl) priceEl.textContent = realPriceFmt;
-            const detEl = document.getElementById('heroDetail');
-            if (detEl && !detEl.textContent.includes('Cierre real TD')) {
-                detEl.textContent += ` • Cierre real TD: ${realPriceFmt}`;
-            }
-
-            const snap = loadLastSnap();
-            if (snap && snap.pair === pair && snap.tf === tf) {
-                snap.price = realPriceFmt;
-                snap.time = refCandle.time;
-                snap.candles = closedCandles;
-                saveLastSnap(snap);
-            }
+            applyConfirmedCandleToHeroAndSnap(pair, tf, refCandle, dec, 'Cierre real TD');
 
             let trades = loadTrades();
             let updated = false;
@@ -762,11 +828,19 @@ function scheduleRealCloseConfirmation(pair, tf, key, signal, candleTimeAtShot, 
                 }
                 return t;
             });
-            trades = evaluatePreviousTrades(trades, pair, tf, closedCandles[closedCandles.length - 1]);
+
+            const lastClosed = closedCandles[closedCandles.length - 1];
+            if (lastClosed && lastClosed.time !== candleTimeAtShot) {
+                trades = evaluatePreviousTrades(trades, pair, tf, lastClosed);
+            }
             saveTrades(trades);
             renderStatsAndHistory();
             drawCandlesChart(closedCandles, pair, tf);
-            renderBanner('connBanner', `✅ Cierre real confirmado por Twelve Data (${refCandle.time} UTC @ ${realPriceFmt}). Estadística calibrada.`, 'ok');
+            renderBanner('connBanner', `✅ Cierre real confirmado por Twelve Data (${refCandle.time} UTC @ ${realClose.toFixed(dec)}). Estadística calibrada.`, 'ok');
+
+            if (signal === 'COMPRA' || signal === 'VENTA') {
+                scheduleNextCandleEvaluation(pair, tf, key, candleTimeAtShot, dec);
+            }
         } catch (err) {
             console.warn('No se pudo confirmar cierre real:', err.message);
         }
