@@ -1,129 +1,241 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090d16">
-  <title>Trader Bot 27 Pro</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b0816">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Trader Bot 27 Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="stylesheet" href="styles.css?v=1.6.11">
 </head>
 <body>
-<div class="shell">
-  <header class="topbar">
-    <div>
-      <h1>Trader Bot 27 Pro <span class="pill-v">Vanilla PWA</span></h1>
-      <p id="connStatus">Sin conectar a Twelve Data</p>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center;"><div class="quota-pill" id="quotaPill">0/8 min • 0/800 día</div><div class="countdown" id="candleTimer">--:--</div></div>
-  </header>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="brand">
+            <div class="pulse-ring" id="statusRing"><span class="pulse-dot" id="statusDot"></span></div>
+            <div>
+                <div class="brand-title">Trader Bot 27 Pro <span class="badge-v">v1.6.11</span></div>
+                <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
+            </div>
+        </div>
+        <div class="timer-pill" id="candleTimer">--:--</div>
+    </header>
 
-  <section class="card decision-card">
-    <div class="decision-top">
-      <div>
-        <div class="pair-title" id="livePair">EUR/USD</div>
-        <div class="muted" id="lastCloseInfo">Último cierre real (t-1): --</div>
-      </div>
-      <div class="price-col">
-        <div class="price-val" id="livePrice">-.-----</div>
-        <span class="badge otc" id="marketBadge">VERIFICANDO</span>
-      </div>
-    </div>
+    <main class="signal-hero state-wait" id="signalHero">
+        <div class="hero-meta">
+            <span id="heroPair">EUR/USD</span><span>•</span>
+            <span id="heroTf">5min</span><span>•</span>
+            <span id="heroPrice">-.-----</span>
+        </div>
+        <div class="hero-action" id="heroAction">ESPERAR</div>
+        <div class="hero-detail" id="heroDetail">Conecta tu API Key de Twelve Data y toca "Analizar vela actual"</div>
+        <div class="meter-wrap">
+            <div class="meter-head"><span>Score</span><span id="heroScore">0</span></div>
+            <div class="meter-track"><div class="meter-fill" id="heroBar" style="width: 0%;"></div></div>
+        </div>
+        <div class="scanner-canvas-wrap">
+            <canvas id="scannerCanvas" width="480" height="76"></canvas>
+        </div>
+        <div class="hero-context" id="heroContext">
+            <div class="hero-context-top">
+                <span class="ctx-badge" id="ctxTrendBadge">Futura vela: --</span>
+                <span class="ctx-meta" id="ctxCandleRatio">Velas: 0/0</span>
+                <span class="ctx-meta" id="ctxVolatility">Vol: --</span>
+                <span class="ctx-meta" id="ctxStreak">Racha: --</span>
+            </div>
+            <div class="hero-tape" id="heroTape" aria-label="Secuencia histórica de velas"></div>
+            <div class="hero-forecast" id="heroForecast">Lectura futura esperada: conecta Twelve Data para evaluar tendencia, estructura y cierre probable.</div>
+        </div>
+    </main>
 
-    <div class="decision-main">
-      <div class="signal-box wait" id="signalBox">ESPERAR</div>
-      <div class="signal-meta">
-        <div>Confianza: <strong id="confidenceVal">--%</strong></div>
-        <div>Régimen: <strong id="regimeVal">--</strong></div>
-        <div>Sugerido radar: <strong id="suggestedVal">--</strong></div>
-      </div>
-    </div>
+    <section class="panel controls-panel">
+        <div class="select-grid">
+            <div class="field">
+                <label for="pairSelect">Activo</label>
+                <select id="pairSelect">
+                    <option value="EUR/USD">EUR/USD</option>
+                    <option value="GBP/USD">GBP/USD</option>
+                    <option value="USD/JPY">USD/JPY</option>
+                    <option value="USD/CLP">USD/CLP</option>
+                    <option value="USD/MXN">USD/MXN</option>
+                    <option value="XAU/USD">XAU/USD (Oro)</option>
+                    <option value="BTC/USD">BTC/USD (Bitcoin)</option>
+                    <option value="ETH/USD">ETH/USD (Ethereum)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="tfSelect">Temporalidad</label>
+                <select id="tfSelect">
+                    <option value="1min">1 min</option>
+                    <option value="5min" selected>5 min</option>
+                    <option value="15min">15 min</option>
+                    <option value="1h">1 hora</option>
+                </select>
+            </div>
+        </div>
 
-    <div class="controls">
-      <button type="button" id="btnManual" class="btn primary">▶ Iniciar análisis (Manual)</button>
-      <button type="button" id="btnAuto" class="btn secondary">⚡ Análisis automático: OFF</button>
-      <button type="button" id="btnStop" class="btn danger">⏹ Detener</button>
-    </div>
-    <div class="session-msg" id="sessionMsg">Ciclo aislado listo.</div>
-  </section>
+        <div class="select-grid">
+            <div class="field">
+                <label for="precisionSelect">Precisión (umbral señal)</label>
+                <select id="precisionSelect">
+                    <option value="rapido">Rápido (15)</option>
+                    <option value="balanceado">Balanceado (26)</option>
+                    <option value="pro" selected>Pro (38)</option>
+                    <option value="quirurgico">Quirúrgico (52)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="rsiPeriodSelect">Período RSI</label>
+                <select id="rsiPeriodSelect">
+                    <option value="5">RSI 5 (rápido)</option>
+                    <option value="7">RSI 7</option>
+                    <option value="14" selected>RSI 14 (clásico)</option>
+                    <option value="21">RSI 21</option>
+                </select>
+            </div>
+        </div>
 
-  <section class="card switch-banner" id="switchBanner" hidden>
-    <div class="switch-head">
-      <strong>⚡ Cambio sugerido por el motor</strong>
-      <span id="switchCountdown">15s</span>
-    </div>
-    <p id="switchText"></p>
-    <div class="controls">
-      <button type="button" id="btnConfirmSwitch" class="btn primary">✓ Cambiar ahora</button>
-      <button type="button" id="btnCancelSwitch" class="btn danger">✕ Mantener actual</button>
-    </div>
-  </section>
+        <div class="analyze-action-row">
+            <button type="button" id="btnAnalyze" class="btn-primary">
+                <span id="btnAnalyzeText">Analizar vela actual</span>
+            </button>
+            <button type="button" id="btnLockAnalyze" class="btn-ghost" title="Bloquear/desbloquear análisis">🔓</button>
+            <button type="button" id="btnAuto" class="btn-ghost">Auto: OFF</button>
+        </div>
+    </section>
 
-  <section class="card selectors">
-    <label>
-      Activo (Forex prioritario, sin duplicados)
-      <select id="pairSelect"></select>
-    </label>
-    <label>
-      Temporalidad
-      <select id="tfSelect">
-        <option value="1min">1 min</option>
-        <option value="5min" selected>5 min</option>
-        <option value="15min">15 min</option>
-        <option value="1h">1 hora</option>
-      </select>
-    </label>
-  </section>
+    <section class="panel metrics-grid" aria-label="Estadísticas de señales">
+        <div class="metric-box"><span class="m-lbl">Acierto</span><span class="m-val ok" id="statWins">0</span></div>
+        <div class="metric-box"><span class="m-lbl">Fallo</span><span class="m-val err" id="statLosses">0</span></div>
+        <div class="metric-box"><span class="m-lbl">Doji</span><span class="m-val doji" id="statDoji">0</span></div>
+        <div class="metric-box"><span class="m-lbl">% Acierto</span><span class="m-val" id="statWinrate">0%</span></div>
+    </section>
 
-  <section class="card candles-grid">
-    <div class="c-box"><span>Vela cerrada (t-1)</span><strong id="cPrev">--</strong><small id="cPrevMeta">--</small></div>
-    <div class="c-box"><span>En formación (t)</span><strong id="cCur">--</strong><small id="cCurMeta">--</small></div>
-    <div class="c-box"><span>Siguiente (t+1)</span><strong id="cNext">ESPERAR</strong><small id="cNextMeta">--</small></div>
-  </section>
+    <section class="panel stats-panel">
+        <div class="stat-tile"><span class="st-label" id="stRsiLabel">RSI (14)</span><span class="st-val" id="stRsi">--</span></div>
+        <div class="stat-tile"><span class="st-label">Patrón / Acción del Precio</span><span class="st-val" id="stPa">--</span></div>
+    </section>
 
-  <section class="card">
-    <div class="card-head">
-      <span>🕯️ Estructura (últimas 50 velas)</span>
-      <span id="chartMeta">--</span>
-    </div>
-    <canvas id="chartCanvas" width="600" height="220"></canvas>
-    <div class="explain-box" id="explainBox">Conecta Twelve Data y pulsa Iniciar análisis o Auto.</div>
-  </section>
+    <section class="panel chart-panel">
+        <div class="panel-head">
+            <span>🕯️ Velas en tiempo real</span>
+            <span id="chartMeta">Sin datos</span>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="candlesCanvas" width="480" height="220"></canvas>
+        </div>
+    </section>
 
-  <section class="card">
-    <div class="card-head">
-      <span>📡 Radar Forex & Horarios (Chile / Banca / OTC)</span>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" id="btnRadarBg" class="btn mini">Radar Auto: OFF</button><button type="button" id="btnScan" class="btn mini">↻ Rotar 1 par</button></div>
-    </div>
-    <div id="radarList" class="list"></div>
-  </section>
+    <details class="api-details">
+        <summary class="api-summary">⚙️ Parámetros técnicos (RSI, Velas, Sonido y Vibración)</summary>
+        <section class="panel api-panel">
+            <div class="select-grid-3">
+                <div class="field">
+                    <label for="rsiOversoldInput">Sobreventa RSI</label>
+                    <input type="number" id="rsiOversoldInput" class="api-input" min="5" max="45" step="1" value="30">
+                </div>
+                <div class="field">
+                    <label for="rsiOverboughtInput">Sobrecompra RSI</label>
+                    <input type="number" id="rsiOverboughtInput" class="api-input" min="55" max="95" step="1" value="70">
+                </div>
+                <div class="field">
+                    <label for="candlesCountInput">Velas (outputsize)</label>
+                    <input type="number" id="candlesCountInput" class="api-input" min="25" max="200" step="5" value="60">
+                </div>
+            </div>
+            <div class="select-grid">
+                <div class="field">
+                    <label for="rsiWeightInput">Peso RSI en puntaje</label>
+                    <input type="number" id="rsiWeightInput" class="api-input" min="0" max="60" step="2" value="26">
+                </div>
+                <div class="field">
+                    <label for="engineModeSelect">Modo de umbrales</label>
+                    <select id="engineModeSelect">
+                        <option value="original">Original blindado</option>
+                        <option value="adaptive" selected>Adaptativo (volatilidad + racha)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="select-grid">
+                <div class="field">
+                    <label for="autoIntervalSelect">Disparo Auto (cierre de vela)</label>
+                    <select id="autoIntervalSelect">
+                        <option value="candle_close" selected>Cierre de vela (original)</option>
+                        <option value="30000">Cada 30 seg</option>
+                        <option value="60000">Cada 60 seg</option>
+                        <option value="120000">Cada 2 min</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="streakBonusInput">Sensibilidad racha (pts)</label>
+                    <input type="number" id="streakBonusInput" class="api-input" min="0" max="20" step="1" value="6">
+                </div>
+            </div>
+            <div class="api-row">
+                <button type="button" id="btnSaveParams" class="btn-connect" style="flex:1;">Guardar parámetros</button>
+                <button type="button" id="btnResetParams" class="btn-ghost">Restaurar</button>
+                <button type="button" id="btnSoundToggle" class="btn-ghost on">🔊 Sonido: ON</button>
+                <button type="button" id="btnVibToggle" class="btn-ghost on">📳 Vib: ON</button>
+            </div>
+            <div class="conn-banner" id="paramsBanner">Parámetros listos (disparo original al cierre de vela).</div>
+        </section>
+    </details>
 
-  <section class="card stats-grid">
-    <div class="stat"><span>Acierto</span><strong class="ok" id="stWins">0</strong></div>
-    <div class="stat"><span>Fallo</span><strong class="err" id="stLosses">0</strong></div>
-    <div class="stat"><span>Doji</span><strong class="warn" id="stDoji">0</strong></div>
-    <div class="stat"><span>% Acierto</span><strong id="stRate">0%</strong></div>
-  </section>
+    <details class="api-details">
+        <summary class="api-summary">🔑 API Key de Twelve Data</summary>
+        <section class="panel api-panel" id="apiPanel">
+            <div class="api-row">
+                <input type="password" id="apiKeyInput" class="api-input" style="flex:1; min-width: 180px;" placeholder="Pega tu API Key de Twelve Data" autocomplete="off">
+                <button type="button" id="btnConnect" class="btn-connect">Conectar y probar</button>
+                <button type="button" id="btnClearKey" class="btn-danger-ghost">Borrar clave</button>
+            </div>
+            <div class="conn-banner" id="connBanner">Ingresa tu clave de Twelve Data y toca <strong>Conectar y probar</strong>.</div>
+        </section>
+    </details>
 
-  <section class="card">
-    <div class="card-head">
-      <span>📋 Auditoría inmutable (pre-cierre vs. cierre real)</span>
-      <button type="button" id="btnExportAudit" class="btn mini">Exportar JSON</button>
-    </div>
-    <div id="auditList" class="list"></div>
-  </section>
+    <section class="panel history-panel">
+        <div class="panel-head">
+            <span>Últimas señales</span>
+            <span id="histCount">0 registros</span>
+            <div class="head-actions">
+                <button type="button" id="btnLockReset" class="btn-mini-reset" title="Bloquear/desbloquear limpiar">🔓</button>
+                <button type="button" id="btnResetStats" class="btn-mini-reset">Limpiar</button>
+            </div>
+        </div>
+        <div class="hist-list" id="histList"><div class="brand-sub">Sin análisis registrados.</div></div>
+    </section>
 
-  <section class="card api-card">
-    <div class="card-head"><span>🔑 Conexión Twelve Data</span></div>
-    <div class="api-row">
-      <input type="password" id="apiKeyInput" placeholder="Pega tu API Key de Twelve Data" autocomplete="off">
-      <button type="button" id="btnSaveKey" class="btn primary">Conectar</button>
-      <button type="button" id="btnClearKey" class="btn danger">Borrar</button>
-    </div>
-    <p class="muted" id="apiMsg">La clave se guarda solo en localStorage de este dispositivo.</p>
-  </section>
+    <section class="panel install-panel" id="installPanel">
+        <div class="install-head">
+            <span class="install-title">📲 Instalar en tu Android</span>
+            <span class="install-sub" id="installStatus">Úsala como app en pantalla completa</span>
+        </div>
+        <div class="install-actions">
+            <button type="button" id="btnInstallApp" class="btn-install">Instalar App</button>
+            <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
+        </div>
+        <div class="version-check-row">
+            <span id="versionStatusText" class="version-status-text">Versión instalada: v1.6.11</span>
+            <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Actualizar / Verificar</button>
+        </div>
+        <div class="uninstall-tip" id="uninstallTip" hidden>
+            Mantén presionado el ícono en tu pantalla de inicio → Desinstalar.
+            <div style="margin-top:8px;"><button type="button" id="btnPurgeCache" class="btn-check-update">🧹 Limpiar caché y recargar</button></div>
+        </div>
+        <div class="install-tip" id="installTip" hidden>Toca el menú ⋮ de Chrome → Instalar aplicación.</div>
+    </section>
+
+    <footer class="app-credits">
+        <strong>Trader Bot 27 Pro v1.6.11</strong> • Motor original intacto + Histórico contextual en Hero<br>
+        Claves locales <code>bt27_*</code>
+    </footer>
 </div>
-<script type="module" src="./app.js"></script>
+<script src="price-action-engine.js?v=1.6.11"></script>
+<script src="app.js?v=1.6.11"></script>
 </body>
 </html>

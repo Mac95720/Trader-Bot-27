@@ -1,11 +1,11 @@
 {
   "name": "Trader Bot 27 Pro",
-  "short_name": "Trader Bot 27",
-  "description": "Motor multiestrategia de predicción de velas (Técnico, Price Action, Velas, Estadístico) con auditoría real y PWA.",
+  "short_name": "TB27 Pro",
+  "description": "Analizador multi-activo para Android (PWA) con motor original intacto, contexto histórico en el hero, RSI configurable, vibración y audio diferenciado.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#0b0816",
+  "theme_color": "#0b0816",
   "orientation": "portrait",
   "icons": [
     {
