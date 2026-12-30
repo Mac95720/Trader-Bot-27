@@ -7,7 +7,7 @@ const KEY_TRADES = 'bt27_trades_v1';
 const KEY_LOCKS = 'bt27_locks_v1';
 const KEY_SNAP = 'bt27_last_snap_v1';
 const KEY_ENGINE_MODE = 'bt27_engine_mode_v1';
-const APP_VERSION = 'v1.6.8';
+const APP_VERSION = 'v1.6.9';
 
 const DEFAULT_PARAMS = {
     rsiPeriod: 14,
@@ -44,6 +44,7 @@ let wasTimerAtZero = false;
 let lastCandleCloseTime = null;
 let manualScheduledTimer = null;
 let manualScheduledRemaining = 0;
+let confirmCloseTimer = null;
 let deferredInstallPrompt = null;
 
 let latestCandles = [];
@@ -380,6 +381,7 @@ function evaluatePreviousTrades(trades, pair, tf, latestCandle) {
         if (t.candleTime === latestCandle.time) return t;
         if (t.signal !== 'COMPRA' && t.signal !== 'VENTA') return t;
 
+        if (t.closeConfirmed === false) return t;
         const entry = Number(t.refClosePrice || 0);
         const close = Number(latestCandle.close || 0);
         if (!entry || !close) return t;
@@ -440,7 +442,7 @@ function getSecondsToCandleClose() {
     const sec = tfSeconds(tf);
     const nowMs = Date.now();
     const remSec = sec - (Math.floor(nowMs / 1000) % sec);
-    const leadSec = Math.min(2, Math.max(1, Math.floor(sec * 0.15)));
+    const leadSec = 1;
     let targetSec = remSec - leadSec;
     if (targetSec <= 0) targetSec = remSec;
     return Math.max(1, targetSec);
@@ -704,6 +706,73 @@ function clearApiKey() {
     renderBanner('connBanner', 'Clave borrada. Ingresa una nueva API Key y toca <strong>Conectar y probar</strong>.', '', true);
 }
 
+
+function clearConfirmCloseTimer() {
+    if (confirmCloseTimer) {
+        clearTimeout(confirmCloseTimer);
+        confirmCloseTimer = null;
+    }
+}
+
+function scheduleRealCloseConfirmation(pair, tf, key, signal, candleTimeAtShot, dec) {
+    clearConfirmCloseTimer();
+    const sec = tfSeconds(tf);
+    const nowMs = Date.now();
+    const remMs = (sec - (Math.floor(nowMs / 1000) % sec)) * 1000;
+    // Esperar a que termine la vela + ~2.2 s para que Twelve Data consolide el cierre efectivo
+    const waitMs = Math.max(2200, Math.min(6000, remMs + 2200));
+
+    confirmCloseTimer = setTimeout(async () => {
+        confirmCloseTimer = null;
+        if (!key) return;
+        try {
+            const params = loadParams();
+            const closedCandles = await fetchCandles(pair, tf, Math.max(20, params.candlesCount), key);
+            if (!Array.isArray(closedCandles) || closedCandles.length < 2) return;
+
+            let refCandle = closedCandles.find(c => c.time === candleTimeAtShot) || closedCandles[closedCandles.length - 2] || closedCandles[closedCandles.length - 1];
+            const realClose = Number(refCandle.close);
+            if (!Number.isFinite(realClose) || realClose <= 0) return;
+
+            const realPriceFmt = realClose.toFixed(dec);
+            latestCandles = closedCandles;
+            liveTickOffset = 0;
+
+            const priceEl = document.getElementById('heroPrice');
+            if (priceEl) priceEl.textContent = realPriceFmt;
+            const detEl = document.getElementById('heroDetail');
+            if (detEl && !detEl.textContent.includes('Cierre real TD')) {
+                detEl.textContent += ` • Cierre real TD: ${realPriceFmt}`;
+            }
+
+            const snap = loadLastSnap();
+            if (snap && snap.pair === pair && snap.tf === tf) {
+                snap.price = realPriceFmt;
+                snap.time = refCandle.time;
+                snap.candles = closedCandles;
+                saveLastSnap(snap);
+            }
+
+            let trades = loadTrades();
+            let updated = false;
+            trades = trades.map(t => {
+                if (!updated && t.pair === pair && t.tf === tf && t.candleTime === candleTimeAtShot && t.status === 'PENDIENTE') {
+                    updated = true;
+                    return { ...t, refClosePrice: realClose, closeConfirmed: true };
+                }
+                return t;
+            });
+            trades = evaluatePreviousTrades(trades, pair, tf, closedCandles[closedCandles.length - 1]);
+            saveTrades(trades);
+            renderStatsAndHistory();
+            drawCandlesChart(closedCandles, pair, tf);
+            renderBanner('connBanner', `✅ Cierre real confirmado por Twelve Data (${refCandle.time} UTC @ ${realPriceFmt}). Estadística calibrada.`, 'ok');
+        } catch (err) {
+            console.warn('No se pudo confirmar cierre real:', err.message);
+        }
+    }, waitMs);
+}
+
 async function analyzeNow() {
     const locks = loadLocks();
     if (isAnalyzing || locks.analyzeLocked) return;
@@ -810,7 +879,8 @@ async function analyzeNow() {
                     rsiPeriod: params.rsiPeriod,
                     rsi: rsiVal.toFixed(1),
                     conf: confidence,
-                    refClosePrice: last.close,
+                    refClosePrice: 0,
+                    closeConfirmed: false,
                     status: 'PENDIENTE',
                     candleTime: last.time
                 });
@@ -820,6 +890,8 @@ async function analyzeNow() {
         renderStatsAndHistory();
         playSignalTone(signal);
         triggerVibration(signal);
+        renderBanner('connBanner', `⏱ Señal emitida (1 s antes) • Esperando cierre efectivo de Twelve Data...`, 'ok');
+        scheduleRealCloseConfirmation(pair, tf, key, signal, last.time, dec);
     } catch (err) {
         setConnStatus(false, 'Error API');
         renderBanner('connBanner', `❌ Error al consultar Twelve Data: ${err.message}`, 'err');
@@ -885,7 +957,7 @@ function restartAutoTimer() {
             const sec = tfSeconds(tf);
             const nowMs = Date.now();
             const remSec = sec - (Math.floor(nowMs / 1000) % sec);
-            const leadMs = Math.min(2000, Math.max(500, Math.floor(sec * 1000 * 0.15)));
+            const leadMs = 1000;
             let delayMs = remSec * 1000 - leadMs;
             if (delayMs < 250) delayMs = (sec + remSec) * 1000 - leadMs;
             autoTimeout = setTimeout(async () => {
